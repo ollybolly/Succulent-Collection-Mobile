@@ -1,0 +1,421 @@
+// Plant screens: collection list, plant page with its history, and the plant form.
+import * as S from './store.js';
+import * as U from './ui.js';
+import { go, top } from './nav.js';
+import { syncSoon } from './sync.js';
+
+const { esc, icon, field, input, dateInput, numInput, textarea, select, suggest, datalist, fmtDate } = U;
+
+export const STATUSES = ['active', 'archived', 'deceased', 'gifted'];
+export const SOURCES = ['purchase', 'seed', 'cutting', 'offset', 'gift', 'other'];
+export const DORMANCY = [['none', 'None'], ['summer', 'Summer dormant'], ['winter', 'Winter dormant']];
+export const EVENT_TYPES = ['repot', 'water', 'fertilise', 'flower', 'treatment', 'propagate', 'dormancy start', 'dormancy end', 'note', 'other'];
+const cap = s => s ? s[0].toUpperCase() + s.slice(1) : '';
+
+// ---------- Collection list ----------
+const listState = (() => {
+  try { return { status: 'active', sort: 'name', q: '', ...JSON.parse(localStorage.getItem('plantList') || '{}') }; }
+  catch { return { status: 'active', sort: 'name', q: '' }; }
+})();
+const keepState = () => { try { localStorage.setItem('plantList', JSON.stringify(listState)); } catch { /* ignore */ } };
+
+export async function listView(main) {
+  top({ title: 'Plants', tab: 'plants' });
+  const plants = await S.all('plant');
+  const photos = await S.all('photo');
+  const lastActivity = new Map();
+  for (const t of ['measurement', 'event', 'flowering', 'soilMix', 'photo']) {
+    for (const r of await S.all(t)) {
+      if (!r.plantId) continue;
+      const d = r.date || r.startDate || '';
+      if (d > (lastActivity.get(r.plantId) || '')) lastActivity.set(r.plantId, d);
+    }
+  }
+
+  main.innerHTML = `
+    <div class="searchbar"><label class="search">${icon('search')}<input id="q" type="search" placeholder="Search genus, species, notes…" value="${esc(listState.q)}" autocomplete="off"></label></div>
+    <div class="chips" id="statusChips">${['active', 'all', ...STATUSES.slice(1)].map(s => `<button class="chip${listState.status === s ? ' on' : ''}" data-s="${s}">${cap(s)}</button>`).join('')}</div>
+    <div class="summary" id="sum"></div>
+    <div id="rows"></div>
+    <button class="fab" id="add" aria-label="Add plant">${icon('plus')}</button>`;
+
+  const draw = () => {
+    const q = listState.q.toLowerCase();
+    let rows = plants.filter(p => listState.status === 'all' || (p.status || 'active') === listState.status);
+    if (q) rows = rows.filter(p => [p.genus, p.species, p.cultivar, p.commonName, p.family, p.notes, p.supplier, p.originGeo].some(v => v && String(v).toLowerCase().includes(q)));
+    const byName = (a, b) => U.plainName(a).localeCompare(U.plainName(b));
+    if (listState.sort === 'recent') rows.sort((a, b) => (lastActivity.get(b.id) || b.updatedAt || '').localeCompare(lastActivity.get(a.id) || a.updatedAt || '') || byName(a, b));
+    else rows.sort(byName);
+
+    const genera = new Set(rows.map(p => p.genus));
+    U.$('#sum', main).innerHTML = `${rows.length} plant${rows.length === 1 ? '' : 's'} · ${genera.size} ${genera.size === 1 ? 'genus' : 'genera'} ·
+      <button class="text-btn" id="sortBtn" style="font-size:13px;min-height:0;padding:0">Sort: ${listState.sort === 'recent' ? 'recent activity' : 'name'}</button>`;
+
+    if (!plants.length) {
+      U.$('#rows', main).innerHTML = `<div class="empty">${icon('cactus')}<h2>No plants yet</h2><p>Tap + to add your first plant, or import your desktop collection from Settings.</p></div>`;
+      return;
+    }
+    if (!rows.length) { U.$('#rows', main).innerHTML = `<div class="empty"><p>No plants match.</p></div>`; return; }
+
+    let html = '<ul class="list">';
+    let lastGenus = null;
+    for (const p of rows) {
+      if (listState.sort === 'name' && p.genus !== lastGenus) {
+        lastGenus = p.genus;
+        html += `<li class="group-head">${esc(p.genus)}${p.family ? ` · ${esc(p.family)}` : ''}</li>`;
+      }
+      const c = U.coverFor(p, photos);
+      const subBits = [p.commonName, p.acquired ? `acquired ${fmtDate(p.acquired)}` : null].filter(Boolean).map(esc);
+      const tags = [
+        p.dormancy && p.dormancy !== 'none' ? `<span class="tag ${p.dormancy}">${p.dormancy === 'summer' ? 'Summer' : 'Winter'}</span>` : '',
+        listState.status === 'all' && p.status && p.status !== 'active' ? `<span class="tag">${esc(cap(p.status))}</span>` : '',
+      ].join('');
+      html += `<li><a class="row" href="#plant/${esc(p.id)}">
+        <div class="thumb">${c ? `<img data-thumb="${esc(c.id)}" alt="" hidden>` : icon('cactus')}</div>
+        <div><div class="name">${U.sciName(p)}${tags}</div><div class="sub">${subBits.join(' · ') || '&nbsp;'}</div></div>
+        ${icon('chev', 'chev')}</a></li>`;
+    }
+    U.$('#rows', main).innerHTML = html + '</ul>';
+    U.hydrateThumbs(main);
+  };
+  draw();
+
+  U.$('#q', main).addEventListener('input', e => { listState.q = e.target.value; keepState(); draw(); });
+  U.$('#statusChips', main).addEventListener('click', e => {
+    const b = e.target.closest('[data-s]'); if (!b) return;
+    listState.status = b.dataset.s; keepState();
+    U.$$('.chip', main).forEach(c => c.classList.toggle('on', c === b));
+    draw();
+  });
+  main.onclick = e => {
+    if (e.target.id === 'sortBtn') { listState.sort = listState.sort === 'name' ? 'recent' : 'name'; keepState(); draw(); }
+  };
+  U.$('#add', main).onclick = () => go('new-plant');
+}
+
+// ---------- Plant page ----------
+export async function plantView(main, id) {
+  const p = await S.get(id);
+  if (!p) { main.innerHTML = `<div class="empty"><h2>Plant not found</h2><p>It may have been deleted on another device.</p></div>`; top({ title: 'Plant', back: 'plants', tab: 'plants' }); return; }
+  top({ title: U.plainName(p), back: 'plants', tab: 'plants', action: `<button class="text-btn strong" id="editBtn">Edit</button>` });
+  U.$('#editBtn').onclick = () => go(`plant/${id}/edit`);
+
+  const photos = (await S.children('photo', 'plantId', id)).sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.createdAt || '').localeCompare(a.createdAt || ''));
+  const meas = await S.children('measurement', 'plantId', id);
+  const events = await S.children('event', 'plantId', id);
+  const flowers = await S.children('flowering', 'plantId', id);
+  const mixes = await S.children('soilMix', 'plantId', id);
+  const sowing = p.sowingId ? await S.get(p.sowingId) : null;
+  const cover = U.coverFor(p, photos);
+  const latest = [...meas].sort((a, b) => (b.date || '').localeCompare(a.date || ''))[0];
+
+  const facts = [
+    ['Family', p.family],
+    ['Acquired', p.acquired ? `${fmtDate(p.acquired)} <span class="small">(${U.ago(p.acquired)})</span>` : null, true],
+    ['Source', [cap(p.source), p.supplier].filter(Boolean).map(esc).join(' · ') || null, true],
+    ['Status', p.status && p.status !== 'active' ? cap(p.status) : null],
+    ['Dormancy', p.dormancy && p.dormancy !== 'none' ? `${cap(p.dormancy)} dormant` : null],
+    ['Origin', p.originGeo],
+    ['Native substrate', p.originSoil],
+    ['Latest size', latest ? [latest.heightMm != null ? `H ${latest.heightMm} mm` : '', latest.widthMm != null ? `W ${latest.widthMm} mm` : '', latest.offsets != null ? `${latest.offsets} offsets` : ''].filter(Boolean).join(' · ') + ` <span class="small">${fmtDate(latest.date)}</span>` : null, true],
+    ['Toxicity / properties', p.toxicity],
+    ['Raised from', sowing ? `<a href="#sowing/${esc(sowing.id)}">${U.sciName(sowing)} sown ${fmtDate(sowing.sowDate)}</a>` : null, true],
+    ['Llifle', p.llifleUrl && /^https:\/\//.test(p.llifleUrl) ? `<a href="${esc(p.llifleUrl)}" target="_blank" rel="noopener">Open species page</a>` : null, true],
+  ].filter(f => f[1]);
+
+  const series = [
+    { name: 'Height', colour: 'var(--brand)', points: meas.filter(m => m.heightMm != null && m.date).map(m => ({ x: m.date, y: m.heightMm })) },
+    { name: 'Width', colour: 'var(--accent)', points: meas.filter(m => m.widthMm != null && m.date).map(m => ({ x: m.date, y: m.widthMm })) },
+  ];
+  const chart = U.lineChart(series, { unit: 'mm', marks: events.filter(e => e.date && e.eventType === 'repot').map(e => ({ x: e.date, label: e.eventType })) });
+
+  main.innerHTML = `
+    <div class="hero">${cover ? `<img id="heroImg" alt="">` : `<div class="hero-empty">${icon('camera')}<div>No photos yet</div></div>`}</div>
+    ${photos.length > 1 ? `<div class="hero-strip">${photos.slice(0, 24).map((ph, i) => `<button data-ph="${i}" aria-label="Photo ${i + 1}"><img data-thumb="${esc(ph.id)}" alt="" hidden></button>`).join('')}</div>` : ''}
+    <div class="title-block"><h2>${U.sciName(p)}</h2>${p.commonName ? `<div class="common">${esc(p.commonName)}</div>` : ''}</div>
+    <div class="quick">
+      <button data-q="camera">${icon('camera')}Take photo</button>
+      <button data-q="library">${icon('image')}Add photos</button>
+      <button data-q="measure">${icon('ruler')}Measure</button>
+      <button data-q="event">${icon('note')}Event</button>
+      <button data-q="flower">${icon('flower')}Flowering</button>
+      <button data-q="mix">${icon('pot')}Soil mix</button>
+    </div>
+    ${facts.length ? `<div class="facts">${facts.map(([k, v, raw]) => `<div class="fact"><div class="k">${esc(k)}</div><div class="v">${raw ? v : esc(v)}</div></div>`).join('')}</div>` : ''}
+    ${p.notes ? `<div class="notes">${esc(p.notes)}</div>` : ''}
+    ${chart ? `<div class="section-head"><h3>Growth</h3></div>${chart}` : ''}
+    <div class="section-head"><h3>History</h3><span class="small">${photos.length} photo${photos.length === 1 ? '' : 's'}</span></div>
+    ${timeline(p, { photos, meas, events, flowers, mixes })}`;
+
+  if (cover) U.hydrateFull(U.$('#heroImg', main), cover.id);
+  U.hydrateThumbs(main);
+
+  const refresh = () => plantView(main, id);
+  const viewerActs = {
+    cover: async ph => { const r = await S.get(id); r.coverPhotoId = ph.id; await S.save(r); syncSoon(); refresh(); },
+    changed: refresh,
+  };
+  if (cover) U.$('.hero', main).onclick = () => U.openViewer(photos, photos.indexOf(cover), viewerActs);
+
+  main.onclick = async e => {
+    const q = e.target.closest('[data-q]')?.dataset.q;
+    if (q === 'camera' || q === 'library') {
+      const files = await U.pickPhotos(q === 'camera');
+      if (files.length) U.photoSheet(files, { plantId: id }, refresh);
+      return;
+    }
+    if (q === 'measure') return measureSheet(id, null, refresh);
+    if (q === 'event') return eventSheet(id, null, refresh);
+    if (q === 'flower') return floweringSheet(id, null, refresh);
+    if (q === 'mix') return mixSheet(id, null, refresh);
+
+    const ph = e.target.closest('[data-ph]');
+    if (ph) return U.openViewer(photos, Number(ph.dataset.ph), viewerActs);
+    const pid = e.target.closest('[data-photo]')?.dataset.photo;
+    if (pid) return U.openViewer(photos, photos.findIndex(x => x.id === pid), viewerActs);
+    const hit = e.target.closest('[data-rec]');
+    if (hit) {
+      const r = await S.get(hit.dataset.rec);
+      if (!r) return;
+      if (r.type === 'measurement') measureSheet(id, r, refresh);
+      if (r.type === 'event') eventSheet(id, r, refresh);
+      if (r.type === 'flowering') floweringSheet(id, r, refresh);
+      if (r.type === 'soilMix') mixSheet(id, r, refresh);
+    }
+  };
+}
+
+function timeline(p, { photos, meas, events, flowers, mixes }) {
+  const items = [];
+  const flowerPhotoIds = new Set();
+  for (const f of flowers) {
+    const pics = photos.filter(ph => ph.floweringId === f.id);
+    pics.forEach(ph => flowerPhotoIds.add(ph.id));
+    const bits = [f.colour, f.endDate ? `until ${fmtDate(f.endDate)}` : null, f.seedsSet ? 'seed set' : null].filter(Boolean);
+    items.push({ date: f.startDate || '', cls: 'flower', id: f.id, what: 'Flowering', det: [bits.join(' · '), f.pollination, f.seedNotes, f.notes].filter(Boolean).join('\n'), pics });
+  }
+  const byDate = new Map();
+  for (const ph of photos) {
+    if (flowerPhotoIds.has(ph.id)) continue;
+    const d = ph.date || '';
+    if (!byDate.has(d)) byDate.set(d, []);
+    byDate.get(d).push(ph);
+  }
+  for (const [d, pics] of byDate) {
+    const caps = pics.map(x => x.caption).filter(Boolean);
+    items.push({ date: d, cls: 'photo', what: pics.length > 1 ? `${pics.length} photos` : 'Photo', det: caps.join('\n'), pics, noEdit: true });
+  }
+  for (const m of meas) {
+    const bits = [m.heightMm != null ? `Height ${m.heightMm} mm` : '', m.widthMm != null ? `Width ${m.widthMm} mm` : '', m.offsets != null ? `${m.offsets} offsets` : ''].filter(Boolean);
+    items.push({ date: m.date || '', cls: 'measure', id: m.id, what: bits.join(' · ') || 'Measurement', det: m.notes });
+  }
+  for (const ev of events) items.push({ date: ev.date || '', cls: 'event', id: ev.id, what: cap(ev.eventType || 'Event'), det: ev.notes });
+  for (const mx of mixes) {
+    const comp = (mx.components || []).map(c => `${c.component}${c.percentage != null ? ` ${c.percentage}%` : ''}`).join(', ');
+    items.push({ date: mx.date || '', cls: 'mix', id: mx.id, what: 'Soil mix', det: [comp, mx.notes].filter(Boolean).join('\n') });
+  }
+  if (p.acquired) items.push({ date: p.acquired, cls: 'event', what: 'Acquired', det: [cap(p.source), p.supplier].filter(Boolean).join(' · '), noEdit: true });
+  if (!items.length) return `<p class="small">Nothing recorded yet. Use the buttons above to add photos, measurements and events.</p>`;
+  items.sort((a, b) => b.date.localeCompare(a.date));
+  return `<ul class="timeline">${items.map(it => {
+    const inner = `<div class="when">${it.date ? `${fmtDate(it.date)} · ${U.ago(it.date)}` : 'No date'}</div><div class="what">${esc(it.what)}</div>${it.det ? `<div class="det">${esc(it.det)}</div>` : ''}`;
+    const pics = it.pics?.length ? `<div class="pics">${it.pics.map(ph => `<button data-photo="${esc(ph.id)}" aria-label="Open photo"><img data-thumb="${esc(ph.id)}" alt="" hidden></button>`).join('')}</div>` : '';
+    return `<li class="tl ${it.cls}">${it.noEdit ? inner : `<button class="tl-hit" data-rec="${esc(it.id)}">${inner}</button>`}${pics}</li>`;
+  }).join('')}</ul>`;
+}
+
+// ---------- Entry sheets ----------
+const delBtn = rec => rec ? `<div class="btn-row"><button type="button" class="btn danger block" id="delRec">Delete this entry</button></div>` : '';
+function wireDelete(root, rec, after) {
+  const b = U.$('#delRec', root);
+  if (!b) return;
+  b.onclick = async () => {
+    if (await U.confirmSheet('Delete entry', 'Delete this entry from every device?')) { await S.removeTree(rec.id); syncSoon(); after?.(); }
+  };
+}
+async function saveEntry(rec, vals, after) {
+  U.applyForm(rec, vals);
+  await S.save(rec);
+  syncSoon();
+  after?.();
+}
+
+export function measureSheet(plantId, rec, after) {
+  const r = rec || { type: 'measurement', plantId, date: S.today() };
+  U.openSheet({
+    title: rec ? 'Edit measurement' : 'Measurement',
+    body: `<form class="form">${field('Date', dateInput('date', r.date))}
+      <div class="three">${field('Height (mm)', numInput('heightMm', r.heightMm))}${field('Width (mm)', numInput('widthMm', r.widthMm))}${field('Offsets', numInput('offsets', r.offsets, '1'), 'heads or pads')}</div>
+      ${field('Notes', textarea('notes', r.notes, 2))}</form>${delBtn(rec)}`,
+    onOpen: root => { wireDelete(root, r, after); if (!rec) U.$('[name=heightMm]', root).focus({ preventScroll: true }); },
+    async onSave(form) {
+      const v = U.readForm(form);
+      if (v.heightMm == null && v.widthMm == null && v.offsets == null) { U.toast('Enter at least one measurement'); return false; }
+      await saveEntry(r, v, after);
+    },
+  });
+}
+
+export function eventSheet(plantId, rec, after) {
+  const r = rec || { type: 'event', plantId, date: S.today(), eventType: 'repot' };
+  U.openSheet({
+    title: rec ? 'Edit event' : 'Event',
+    body: `<form class="form">${field('Date', dateInput('date', r.date))}
+      ${field('Type', select('eventType', EVENT_TYPES.map(t => [t, cap(t)]), r.eventType))}
+      ${field('Notes', textarea('notes', r.notes))}</form>${delBtn(rec)}`,
+    onOpen: root => wireDelete(root, r, after),
+    async onSave(form) { await saveEntry(r, U.readForm(form), after); },
+  });
+}
+
+export async function floweringSheet(plantId, rec, after) {
+  const r = rec || { type: 'flowering', plantId, startDate: S.today() };
+  const colours = await U.distinct('flowering', 'colour');
+  U.openSheet({
+    title: rec ? 'Edit flowering' : 'Flowering',
+    body: `<form class="form">
+      <div class="two">${field('Start', dateInput('startDate', r.startDate))}${field('End', dateInput('endDate', r.endDate))}</div>
+      ${field('Flower colour', suggest('colour', r.colour, 'dlColour'))}${datalist('dlColour', colours)}
+      ${field('Pollination', input('pollination', r.pollination, 'placeholder="e.g. hand pollinated with plant #12"'))}
+      <label class="check"><input type="checkbox" name="seedsSet" ${r.seedsSet ? 'checked' : ''}> Seed set</label>
+      ${field('Seed notes', textarea('seedNotes', r.seedNotes, 2))}
+      ${field('Notes', textarea('notes', r.notes, 2))}
+      ${rec ? `<div class="pick-row"><button type="button" class="btn secondary" data-fp="1">${icon('camera')}Photo</button><button type="button" class="btn secondary" data-fp="0">${icon('image')}Library</button></div>` : '<p class="small">Save first, then tap this entry to add flower photos.</p>'}
+    </form>${delBtn(rec)}`,
+    onOpen: root => {
+      wireDelete(root, r, after);
+      root.addEventListener('click', async e => {
+        const b = e.target.closest('[data-fp]'); if (!b) return;
+        const files = await U.pickPhotos(b.dataset.fp === '1');
+        if (files.length) U.photoSheet(files, { plantId, floweringId: r.id }, after);
+      });
+    },
+    async onSave(form) { await saveEntry(r, U.readForm(form), after); },
+  });
+}
+
+export async function mixSheet(plantId, rec, after) {
+  const r = rec || { type: 'soilMix', plantId, date: S.today(), components: [] };
+  const known = new Set(['pumice', 'scoria', 'perlite', 'coarse sand', 'river sand', 'akadama', 'zeolite', 'diatomite', 'grit', 'potting mix', 'coir', 'peat', 'decomposed granite', 'calcined clay', 'gypsum', 'dolomite']);
+  for (const m of await S.all('soilMix')) for (const c of m.components || []) if (c.component) known.add(c.component);
+  // Offer the previous mix for this plant as a starting point.
+  const prev = rec ? null : (await S.children('soilMix', 'plantId', plantId)).sort((a, b) => (b.date || '').localeCompare(a.date || ''))[0];
+  const start = rec ? r.components : (prev?.components || []);
+  const rowHtml = (c = {}) => `<div class="mix-row">${suggest('component', c.component, 'dlComp', 'placeholder="component"')}${input('percentage', c.percentage ?? '', 'type="number" inputmode="decimal" placeholder="%"')}<button type="button" class="icon-btn" data-rm aria-label="Remove">${icon('close')}</button></div>`;
+  U.openSheet({
+    title: rec ? 'Edit soil mix' : 'Soil mix',
+    body: `<form class="form">${field('Date set', dateInput('date', r.date))}
+      <fieldset><legend>Components</legend><div id="mixRows" style="display:grid;gap:8px">${(start.length ? start : [{}, {}, {}]).map(rowHtml).join('')}</div>
+      <button type="button" class="btn secondary" id="addComp">${icon('plus')}Add component</button><div class="small" id="mixTotal"></div></fieldset>
+      ${datalist('dlComp', [...known].sort())}
+      ${field('Notes', textarea('notes', r.notes, 2))}</form>${delBtn(rec)}`,
+    onOpen: root => {
+      wireDelete(root, r, after);
+      const total = () => {
+        const t = U.$$('[name=percentage]', root).reduce((s, el) => s + (Number(el.value) || 0), 0);
+        U.$('#mixTotal', root).textContent = t ? `Total ${t}%` : '';
+      };
+      root.addEventListener('input', total);
+      root.addEventListener('click', e => {
+        if (e.target.closest('#addComp')) { U.$('#mixRows', root).insertAdjacentHTML('beforeend', rowHtml()); }
+        const rm = e.target.closest('[data-rm]'); if (rm) { rm.parentElement.remove(); total(); }
+      });
+      total();
+    },
+    async onSave(form, root) {
+      const comps = U.$$('.mix-row', root).map(row => ({
+        component: U.$('[name=component]', row).value.trim(),
+        percentage: U.$('[name=percentage]', row).value === '' ? null : Number(U.$('[name=percentage]', row).value),
+      })).filter(c => c.component);
+      r.components = comps.map(c => (c.percentage == null ? { component: c.component } : c));
+      r.date = U.$('[name=date]', root).value || S.today();
+      const notes = U.$('[name=notes]', root).value.trim();
+      if (notes) r.notes = notes; else delete r.notes;
+      await S.save(r); syncSoon(); after?.();
+    },
+  });
+}
+
+// ---------- Plant form ----------
+export async function plantForm(main, id, prefill = null) {
+  const existing = id ? await S.get(id) : null;
+  if (id && !existing) { go('plants', true); return; }
+  const p = existing ? { ...existing } : { type: 'plant', status: 'active', source: 'purchase', dormancy: 'none', acquired: S.today(), ...(prefill || {}) };
+  top({ title: existing ? 'Edit plant' : 'New plant', back: existing ? `plant/${id}` : 'plants', tab: 'plants', action: `<button class="text-btn strong" id="savePlant">Save</button>` });
+
+  const plants = await S.all('plant');
+  const [genera, families, suppliers, origins, soils] = await Promise.all([
+    U.distinct('plant', 'genus'), U.distinct('plant', 'family'), U.distinct('plant', 'supplier'), U.distinct('plant', 'originGeo'), U.distinct('plant', 'originSoil'),
+  ]);
+  const sowings = (await S.all('sowing')).sort((a, b) => (b.sowDate || '').localeCompare(a.sowDate || ''));
+
+  main.innerHTML = `<form class="form" id="pf" autocomplete="off">
+    <fieldset><legend>Name</legend>
+      ${field('Genus *', suggest('genus', p.genus, 'dlGenus', 'required autocapitalize="words"'))}
+      ${field('Species', input('species', p.species, 'autocapitalize="none"'))}
+      <div class="two">${field('Cultivar or form', input('cultivar', p.cultivar))}${field('Common name', input('commonName', p.commonName))}</div>
+      ${field('Family', suggest('family', p.family, 'dlFamily'), 'Filled in from other plants of the same genus')}
+    </fieldset>
+    <fieldset><legend>Acquisition</legend>
+      <div class="two">${field('Source', select('source', SOURCES.map(s => [s, cap(s)]), p.source))}${field('Date acquired', dateInput('acquired', p.acquired))}</div>
+      ${field('Supplier', suggest('supplier', p.supplier, 'dlSupplier'))}
+      ${field('Raised from seed batch', select('sowingId', [['', 'None'], ...sowings.map(s => [s.id, `${U.plainName(s)} · sown ${fmtDate(s.sowDate)}`])], p.sowingId))}
+      <div class="two">${field('Status', select('status', STATUSES.map(s => [s, cap(s)]), p.status))}${field('Dormancy', select('dormancy', DORMANCY, p.dormancy))}</div>
+    </fieldset>
+    <fieldset><legend>Origin and ecology</legend>
+      ${field('Geographic origin', suggest('originGeo', p.originGeo, 'dlOrigin'))}
+      ${field('Native substrate or geology', suggest('originSoil', p.originSoil, 'dlSoil'))}
+      ${field('Llifle page', input('llifleUrl', p.llifleUrl, 'type="url" inputmode="url" placeholder="https://www.llifle.com/…"'))}
+      ${field('Toxicity and notable properties', input('toxicity', p.toxicity))}
+    </fieldset>
+    ${field('Notes', textarea('notes', p.notes, 4))}
+    ${datalist('dlGenus', genera)}${datalist('dlFamily', families)}${datalist('dlSupplier', suppliers)}${datalist('dlOrigin', origins)}${datalist('dlSoil', soils)}
+    <button class="btn block" type="submit">Save plant</button>
+    ${existing ? `<div class="btn-row"><button type="button" class="btn secondary" id="dupBtn">Duplicate</button><button type="button" class="btn danger" id="delPlant">Delete plant</button></div>
+      <p class="small">To keep the record but hide it from your active list, set the status to archived, deceased or gifted.</p>` : ''}
+  </form>`;
+
+  const form = U.$('#pf', main);
+  const genusEl = form.elements.genus, famEl = form.elements.family;
+  genusEl.addEventListener('change', () => {
+    if (famEl.value.trim()) return;
+    const g = genusEl.value.trim().toLowerCase();
+    const match = plants.find(x => x.family && x.genus?.toLowerCase() === g);
+    if (match) famEl.value = match.family;
+  });
+
+  const submit = async () => {
+    if (!form.reportValidity()) return;
+    const v = U.readForm(form);
+    v.genus = v.genus ? v.genus[0].toUpperCase() + v.genus.slice(1) : v.genus;
+    const rec = U.applyForm(existing ? await S.get(id) : { type: 'plant' }, v);
+    await S.save(rec);
+    // Offer to set the family on other plants of the same genus.
+    if (rec.family) {
+      const others = plants.filter(x => x.id !== rec.id && x.genus?.toLowerCase() === rec.genus.toLowerCase() && x.family !== rec.family);
+      if (others.length && await U.confirmSheet('Update family', `Set family to ${rec.family} for ${others.length} other ${rec.genus} plant${others.length > 1 ? 's' : ''}?`, 'Update')) {
+        for (const o of others) { const r = await S.get(o.id); r.family = rec.family; await S.save(r); }
+      }
+    }
+    syncSoon();
+    U.toast('Saved');
+    go(`plant/${rec.id}`, true);
+  };
+  form.addEventListener('submit', e => { e.preventDefault(); submit(); });
+  U.$('#savePlant').onclick = submit;
+
+  if (existing) {
+    U.$('#delPlant', main).onclick = async () => {
+      if (await U.confirmSheet('Delete plant', `Delete ${U.plainName(existing)} and all its photos and history from every device? Archiving keeps the record instead.`)) {
+        await S.removeTree(id); syncSoon(); U.toast('Plant deleted'); go('plants', true);
+      }
+    };
+    U.$('#dupBtn', main).onclick = async () => {
+      const copy = { ...existing };
+      for (const k of ['id', 'createdAt', 'updatedAt', 'coverPhotoId']) delete copy[k];
+      copy.notes = copy.notes ? copy.notes : undefined;
+      const saved = await S.save(U.applyForm({}, copy));
+      syncSoon(); U.toast('Copy made'); go(`plant/${saved.id}/edit`, true);
+    };
+  }
+}

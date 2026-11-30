@@ -1,0 +1,158 @@
+// Settings: Dropbox connection, import from the desktop app, backups.
+import * as S from './store.js';
+import * as U from './ui.js';
+import * as D from './dropbox.js';
+import { top } from './nav.js';
+import { sync, writeTables, tablesAsCsv } from './sync.js';
+import { readDesktopDb, importDesktop } from './import.js';
+import { APP_NAME } from './config.js';
+
+export const VERSION = '1.0.0';
+const { esc, icon } = U;
+
+export async function settingsView(main) {
+  top({ title: 'Settings', tab: 'settings' });
+  const connected = await D.connected();
+  const acct = connected ? await D.account() : null;
+  const last = await S.getMeta('lastSync');
+  const est = navigator.storage?.estimate ? await navigator.storage.estimate().catch(() => null) : null;
+  const persisted = navigator.storage?.persisted ? await navigator.storage.persisted().catch(() => false) : false;
+  const counts = {};
+  for (const t of ['plant', 'sowing', 'photo']) counts[t] = (await S.all(t)).length;
+  const awaitingCode = !!localStorage.getItem('dbx_verifier') && localStorage.getItem('dbx_redirect') === '0';
+
+  let dbx;
+  if (!D.hasKey()) {
+    dbx = `<p>To save your collection to Dropbox, this copy of the app needs a Dropbox app key. The README explains how to make one (it takes about five minutes).</p>
+      <form class="form" id="keyForm">${U.field('Dropbox app key', U.input('key', '', 'autocapitalize="none" autocomplete="off" spellcheck="false"'))}
+      <p class="small">Add this address as a redirect URI in the Dropbox app settings:<br><code>${esc(D.redirectUri())}</code></p>
+      <button class="btn" type="submit">Save key</button></form>`;
+  } else if (!connected) {
+    dbx = `<p>Your records and photos are saved on this device. Connect Dropbox to back them up and use them on other devices.</p>
+      <div class="btn-row"><button class="btn" id="connect">${icon('dropbox')}Connect Dropbox</button></div>
+      <div id="codeBox" ${awaitingCode ? '' : 'hidden'}>
+        <form class="form" id="codeForm">${U.field('Code from Dropbox', U.input('code', '', 'autocapitalize="none" autocomplete="off" spellcheck="false"'), 'After allowing access, Dropbox shows a code. Copy it, come back here and paste it.')}
+        <button class="btn" type="submit">Finish connecting</button></form></div>
+      <p class="small">App key: <code>${esc(D.getKey())}</code> · <button class="text-btn" id="changeKey" style="font-size:13px;min-height:0;padding:0">change</button></p>`;
+  } else {
+    dbx = `<p class="status">Connected${acct?.name ? ` as ${esc(acct.name)}` : ''}</p>
+      <p>Last synced: ${last ? `${U.fmtDate(last.slice(0, 10))} at ${new Date(last).toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit' })}` : 'not yet'}</p>
+      <p class="small">Files are in your Dropbox under <code>Apps/${esc(APP_NAME)}</code> (or the folder name you gave the Dropbox app).</p>
+      <div class="btn-row"><button class="btn" id="syncNow">Sync now</button><button class="btn secondary" id="tables">Save CSV tables to Dropbox</button></div>
+      <button class="text-btn" id="disconnect">Disconnect Dropbox on this device</button>`;
+  }
+
+  main.innerHTML = `
+    <section class="card"><h3>Dropbox</h3>${dbx}</section>
+
+    <section class="card"><h3>Import from the desktop app</h3>
+      <p>Bring in plants, seed batches and history from the R Shiny app. Choose <code>collection.db</code>, then the photos from its <code>www/photos</code> folder. This works best in a browser on your computer. Anything already imported is skipped, so you can run it again.</p>
+      <form class="form" id="impForm">
+        ${U.field('Database file (collection.db)', '<input type="file" name="db" accept=".db,.sqlite,.sqlite3,application/octet-stream,application/x-sqlite3">')}
+        ${U.field('Photos (optional)', '<input type="file" name="photos" accept="image/*" multiple>', 'Select all the files in www/photos')}
+        <label class="check"><input type="checkbox" id="asFolder"> Choose a whole folder instead</label>
+        <button class="btn" type="submit">Import</button>
+        <div id="impOut" class="small"></div><div class="progress" id="impBar" hidden><i></i></div>
+      </form>
+    </section>
+
+    <section class="card"><h3>Backup</h3>
+      <p>${counts.plant} plants, ${counts.sowing} seed batches and ${counts.photo} photos on this device${est ? `, using about ${(est.usage / 1048576).toFixed(0)} MB` : ''}.</p>
+      <div class="btn-row"><button class="btn secondary" id="dlJson">Download records (JSON)</button><button class="btn secondary" id="dlCsv">Download plant list (CSV)</button></div>
+      ${persisted ? '<p class="small">This device has been asked to keep the app\'s data.</p>' : '<button class="text-btn" id="persist">Ask this device to keep the app\'s data</button>'}
+    </section>
+
+    <section class="card"><h3>About</h3>
+      <p>Succulent Collection ${VERSION}. A phone companion to the Cactus &amp; Succulent Collection Tracker. Your data stays on your devices and in your own Dropbox.</p>
+      <p class="small">On iPhone, open this page in Safari, tap Share, then Add to Home Screen.</p>
+      <button class="text-btn" id="wipe" style="color:var(--warn)">Remove all data from this device</button>
+    </section>`;
+
+  const refresh = () => settingsView(main);
+
+  U.$('#keyForm', main)?.addEventListener('submit', async e => {
+    e.preventDefault();
+    const k = e.target.elements.key.value.trim();
+    if (!/^[a-z0-9]{8,}$/i.test(k)) return U.toast('That does not look like an app key');
+    await D.setKey(k); refresh();
+  });
+  U.$('#changeKey', main)?.addEventListener('click', async () => { await D.setKey(''); refresh(); });
+
+  U.$('#connect', main)?.addEventListener('click', async () => {
+    // In the home-screen app, Dropbox can't send us back automatically, so it shows a code to paste.
+    const standalone = D.isStandalone();
+    const url = await D.authUrl({ redirect: !standalone });
+    if (standalone) { U.$('#codeBox', main).hidden = false; window.open(url, '_blank'); }
+    else location.href = url;
+  });
+  U.$('#codeForm', main)?.addEventListener('submit', async e => {
+    e.preventDefault();
+    try { await D.finishSignIn(e.target.elements.code.value); U.toast('Dropbox connected'); await sync().catch(() => {}); refresh(); }
+    catch (err) { U.toast(err.message); }
+  });
+  U.$('#syncNow', main)?.addEventListener('click', async e => {
+    e.target.disabled = true;
+    try { await sync(); U.toast('Synced'); } catch (err) { U.toast(err.message); }
+    refresh();
+  });
+  U.$('#tables', main)?.addEventListener('click', async e => {
+    e.target.disabled = true;
+    try { const n = await writeTables(); U.toast(`${n} tables saved to the tables folder`); } catch (err) { U.toast(err.message); }
+    e.target.disabled = false;
+  });
+  U.$('#disconnect', main)?.addEventListener('click', async () => {
+    if (await U.confirmSheet('Disconnect Dropbox', 'Stop syncing on this device? Your data stays here and in Dropbox.', 'Disconnect')) { await D.signOut(); refresh(); }
+  });
+
+  // Import
+  const impForm = U.$('#impForm', main);
+  U.$('#asFolder', main).onchange = e => {
+    const inp = impForm.elements.photos;
+    if (e.target.checked) inp.setAttribute('webkitdirectory', ''); else inp.removeAttribute('webkitdirectory');
+  };
+  impForm.addEventListener('submit', async e => {
+    e.preventDefault();
+    const out = U.$('#impOut', main), bar = U.$('#impBar', main);
+    const dbFile = impForm.elements.db.files[0];
+    if (!dbFile) return U.toast('Choose collection.db first');
+    const photoFiles = new Map([...impForm.elements.photos.files].filter(f => /^image\//.test(f.type) || /\.(jpe?g|png|heic|webp)$/i.test(f.name)).map(f => [f.name, f]));
+    const btn = impForm.querySelector('button[type=submit]');
+    btn.disabled = true;
+    try {
+      out.textContent = 'Reading the database…';
+      const t = await readDesktopDb(dbFile);
+      out.textContent = `Found ${t.plants.length} plants, ${t.sowings.length} seed batches and ${t.photos.length} photos. Importing…`;
+      bar.hidden = false;
+      const stats = await importDesktop(t, photoFiles, p => {
+        if (p.phase === 'photos') { out.textContent = `Preparing photo ${p.done} of ${p.total}…`; U.$('i', bar).style.width = `${Math.round(p.done / p.total * 100)}%`; }
+      });
+      bar.hidden = true;
+      out.textContent = `Imported ${stats.plants} plants, ${stats.sowings} seed batches, ${stats.entries} history entries and ${stats.photos} photos.` +
+        (stats.photosMissing ? ` ${stats.photosMissing} photos were not imported because their files weren't selected (you can run the import again with them).` : '');
+      if (await D.connected()) sync().catch(() => {});
+    } catch (err) { console.error(err); out.textContent = `Import failed: ${err.message}`; }
+    btn.disabled = false;
+  });
+
+  // Backups
+  const save = (blob, name) => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  };
+  U.$('#dlJson', main).onclick = async () => {
+    const records = [...(await S.loadAll()).values()].filter(r => !r.deleted).map(S.portable);
+    save(new Blob([JSON.stringify({ format: 'succulent-collection', version: 1, saved: S.nowIso(), records }, null, 1)], { type: 'application/json' }), `succulents-${S.today()}.json`);
+  };
+  U.$('#dlCsv', main).onclick = async () => {
+    const t = await tablesAsCsv();
+    save(new Blob([t.plants], { type: 'text/csv' }), `plants-${S.today()}.csv`);
+  };
+  U.$('#persist', main)?.addEventListener('click', async () => { const ok = await S.requestPersist(); U.toast(ok ? 'Done' : 'This browser did not agree. Adding the app to your home screen helps.'); refresh(); });
+  U.$('#wipe', main).onclick = async () => {
+    if (await U.confirmSheet('Remove all data', 'Remove every record and photo from this device? Anything already synced stays in Dropbox and comes back when you reconnect.', 'Remove')) {
+      await S.wipeAll(); localStorage.clear(); location.reload();
+    }
+  };
+}
