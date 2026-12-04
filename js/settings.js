@@ -7,7 +7,7 @@ import { sync, writeTables, tablesAsCsv } from './sync.js';
 import { readDesktopDb, importDesktop } from './import.js';
 import { APP_NAME } from './config.js';
 
-export const VERSION = '1.0.0';
+export const VERSION = '1.0.1';
 const { esc, icon } = U;
 
 export async function settingsView(main) {
