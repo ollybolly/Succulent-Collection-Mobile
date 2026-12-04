@@ -28,6 +28,7 @@ function describeBadFile(file, bytes) {
   const printable = start.replace(/[^\x20-\x7e]/g, '·').slice(0, 40);
   let why;
   if (size === 0) why = 'The file is empty (0 bytes). On iPhone this usually means it hasn\'t downloaded from iCloud Drive or Dropbox yet. Open the Files app, tap the file so it downloads, then try again. Or run the import on your computer.';
+  else if (/MSMAMARPCRYPT/.test(start)) why = 'It has been encrypted by Microsoft Intune, which protects files kept in work-managed storage such as a work OneDrive. Other apps can only see the encrypted version. Run the import on a computer, or use a copy of the file kept outside work-managed storage.';
   else if (/^version https:\/\/git-lfs/.test(start)) why = 'It is a Git LFS pointer, not the database itself.';
   else if (/^\s*</.test(start)) why = 'It is a web page, not the database. It may have been saved from a browser instead of copied.';
   else if (/^bplist|^\{/.test(start)) why = 'It looks like a settings or text file, not the database.';
@@ -146,6 +147,8 @@ export async function importDesktop(t, photoFiles, progress = () => {}) {
     });
     if (!fields.plantId && !fields.sowingId) { stats.photosMissing++; continue; }
     try {
+      const head = new TextDecoder().decode(new Uint8Array(await f.slice(0, 64).arrayBuffer()));
+      if (/MSMAMARPCRYPT/.test(head)) throw new Error('encrypted by Microsoft Intune');
       await withTimeout(savePhoto(f, fields), 45000, 'took too long');
       stats.photos++;
     } catch (e) {
