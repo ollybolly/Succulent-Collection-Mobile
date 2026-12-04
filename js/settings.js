@@ -7,8 +7,9 @@ import { sync, writeTables, tablesAsCsv } from './sync.js';
 import { readDesktopDb, importDesktop } from './import.js';
 import { APP_NAME } from './config.js';
 
-export const VERSION = '1.0.1';
+export const VERSION = '1.0.2';
 const { esc, icon } = U;
+const pl = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
 export async function settingsView(main) {
   top({ title: 'Settings', tab: 'settings' });
@@ -57,7 +58,7 @@ export async function settingsView(main) {
     </section>
 
     <section class="card"><h3>Backup</h3>
-      <p>${counts.plant} plants, ${counts.sowing} seed batches and ${counts.photo} photos on this device${est ? `, using about ${(est.usage / 1048576).toFixed(0)} MB` : ''}.</p>
+      <p id="bkInfo">${pl(counts.plant, 'plant', 'plants')}, ${pl(counts.sowing, 'seed batch', 'seed batches')} and ${pl(counts.photo, 'photo', 'photos')} on this device${est ? `, using about ${(est.usage / 1048576).toFixed(0)} MB` : ''}.</p>
       <div class="btn-row"><button class="btn secondary" id="dlJson">Download records (JSON)</button><button class="btn secondary" id="dlCsv">Download plant list (CSV)</button></div>
       ${persisted ? '<p class="small">This device has been asked to keep the app\'s data.</p>' : '<button class="text-btn" id="persist">Ask this device to keep the app\'s data</button>'}
     </section>
@@ -121,14 +122,17 @@ export async function settingsView(main) {
     try {
       out.textContent = 'Reading the database…';
       const t = await readDesktopDb(dbFile);
-      out.textContent = `Found ${t.plants.length} plants, ${t.sowings.length} seed batches and ${t.photos.length} photos. Importing…`;
+      out.textContent = `Found ${pl(t.plants.length, 'plant', 'plants')}, ${pl(t.sowings.length, 'seed batch', 'seed batches')} and ${pl(t.photos.length, 'photo', 'photos')}. Importing…`;
       bar.hidden = false;
       const stats = await importDesktop(t, photoFiles, p => {
         if (p.phase === 'photos') { out.textContent = `Preparing photo ${p.done} of ${p.total}…`; U.$('i', bar).style.width = `${Math.round(p.done / p.total * 100)}%`; }
       });
       bar.hidden = true;
-      out.textContent = `Imported ${stats.plants} plants, ${stats.sowings} seed batches, ${stats.entries} history entries and ${stats.photos} photos.` +
+      out.textContent = `Imported ${pl(stats.plants, 'plant', 'plants')}, ${pl(stats.sowings, 'seed batch', 'seed batches')}, ${pl(stats.entries, 'history entry', 'history entries')} and ${pl(stats.photos, 'photo', 'photos')}.` +
         (stats.photosMissing ? ` ${stats.photosMissing} photos were not imported because their files weren't selected (you can run the import again with them).` : '');
+      const n = {};
+      for (const k of ['plant', 'sowing', 'photo']) n[k] = (await S.all(k)).length;
+      U.$('#bkInfo', main).textContent = `${pl(n.plant, 'plant', 'plants')}, ${pl(n.sowing, 'seed batch', 'seed batches')} and ${pl(n.photo, 'photo', 'photos')} on this device.`;
       if (await D.connected()) sync().catch(() => {});
     } catch (err) { console.error(err); out.textContent = `Import failed: ${err.message}`; }
     btn.disabled = false;

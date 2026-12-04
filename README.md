@@ -2,6 +2,8 @@
 
 A phone companion to the [Cactus & Succulent Collection Tracker](https://github.com/ollybolly/Succulent-Collection-Manager) desktop app. Record plants, photos, measurements, flowering, soil mixes and seed batches in the greenhouse, and keep everything in your own Dropbox.
 
+**New here? Read the [How to use guide](docs/HOW-TO-USE.md)**, with screenshots and step-by-step instructions.
+
 It's a web app, so there's nothing to install from the App Store. You open a web page and add it to your home screen, and it then behaves like an ordinary app, including when you have no reception.
 
 ## What it does
@@ -46,7 +48,7 @@ When two devices change the same record, the more recent change is kept. Deletio
    - Copy the **App key**.
 5. Paste the app key into `js/config.js` (`DROPBOX_APP_KEY = '...'`) and commit it, so everyone who opens your copy of the app can connect without extra steps. The app key is not a secret. For a quick trial you can paste it into the app's Settings screen instead, but then you have to enter it on each device.
 
-A new Dropbox app is in development mode. That covers you and a few friends. Before sharing it widely, click **Apply for production** on the Dropbox app's settings page.
+A new Dropbox app is in development mode, and at first only you can connect. To let a few friends connect, click **Enable additional users** on the Dropbox app's Settings tab. To share it widely, click **Apply for production**.
 
 ### 3. Bring in your existing collection (on your computer)
 
@@ -63,7 +65,7 @@ A new Dropbox app is in development mode. That covers you and a few friends. Bef
 
 ## Sharing with a friend
 
-Send them the link. They add it to their home screen and connect their own Dropbox. Their collection stays in their Dropbox and yours stays in yours. If they want to run their own copy, they can fork this repository and follow the set-up steps with their own Dropbox app.
+Send them the link. They add it to their home screen and connect their own Dropbox. First click **Enable additional users** in your Dropbox app's settings (see above). Their collection stays in their Dropbox and yours stays in yours. If they want to run their own copy, they can fork this repository and follow the set-up steps with their own Dropbox app.
 
 ## Updating the app
 
