@@ -21,6 +21,20 @@ function loadSql() {
   return SQLp;
 }
 
+// Explain what the chosen file actually is, so problems can be sorted out.
+function describeBadFile(file, bytes) {
+  const size = bytes.length;
+  const start = new TextDecoder('utf-8', { fatal: false }).decode(bytes.slice(0, 200));
+  const printable = start.replace(/[^\x20-\x7e]/g, '·').slice(0, 40);
+  let why;
+  if (size === 0) why = 'The file is empty (0 bytes). On iPhone this usually means it hasn\'t downloaded from iCloud Drive or Dropbox yet. Open the Files app, tap the file so it downloads, then try again. Or run the import on your computer.';
+  else if (/^version https:\/\/git-lfs/.test(start)) why = 'It is a Git LFS pointer, not the database itself.';
+  else if (/^\s*</.test(start)) why = 'It is a web page, not the database. It may have been saved from a browser instead of copied.';
+  else if (/^bplist|^\{/.test(start)) why = 'It looks like a settings or text file, not the database.';
+  else why = `It starts with "${printable}" instead of "SQLite format 3".`;
+  return `${file.name} (${size.toLocaleString()} bytes) is not a SQLite database. ${why}`;
+}
+
 // Dates may be text (2024-05-01) or a number of days since 1970.
 export function normDate(v) {
   if (v === null || v === undefined || v === '') return undefined;
@@ -54,7 +68,7 @@ export async function readDesktopDb(file, step = () => {}) {
   step(`Opening ${file.name} (${(file.size / 1048576).toFixed(1)} MB)…`);
   const bytes = new Uint8Array(await file.arrayBuffer());
   const head = new TextDecoder().decode(bytes.slice(0, 15));
-  if (head !== 'SQLite format 3') throw new Error(`${file.name} is not a SQLite database. Choose collection.db from the desktop app's folder.`);
+  if (head !== 'SQLite format 3') throw new Error(describeBadFile(file, bytes));
   const db = new SQL.Database(bytes);
   const t = {};
   for (const name of ['plants', 'measurements', 'events', 'flowering', 'photos', 'soil_mixes', 'soil_mix_components', 'sowings', 'seedling_counts', 'sowing_events']) t[name] = rows(db, name);
