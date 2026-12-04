@@ -7,7 +7,7 @@ import { sync, writeTables, tablesAsCsv } from './sync.js';
 import { readDesktopDb, importDesktop } from './import.js';
 import { APP_NAME } from './config.js';
 
-export const VERSION = '1.0.2';
+export const VERSION = '1.0.3';
 const { esc, icon } = U;
 const pl = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
@@ -49,7 +49,7 @@ export async function settingsView(main) {
     <section class="card"><h3>Import from the desktop app</h3>
       <p>Bring in plants, seed batches and history from the R Shiny app. Choose <code>collection.db</code>, then the photos from its <code>www/photos</code> folder. This works best in a browser on your computer. Anything already imported is skipped, so you can run it again.</p>
       <form class="form" id="impForm">
-        ${U.field('Database file (collection.db)', '<input type="file" name="db" accept=".db,.sqlite,.sqlite3,application/octet-stream,application/x-sqlite3">')}
+        ${U.field('Database file (collection.db)', '<input type="file" name="db">')}
         ${U.field('Photos (optional)', '<input type="file" name="photos" accept="image/*" multiple>', 'Select all the files in www/photos')}
         <label class="check"><input type="checkbox" id="asFolder"> Choose a whole folder instead</label>
         <button class="btn" type="submit">Import</button>
@@ -119,22 +119,28 @@ export async function settingsView(main) {
     const photoFiles = new Map([...impForm.elements.photos.files].filter(f => /^image\//.test(f.type) || /\.(jpe?g|png|heic|webp)$/i.test(f.name)).map(f => [f.name, f]));
     const btn = impForm.querySelector('button[type=submit]');
     btn.disabled = true;
+    const t0 = Date.now();
+    const step = msg => { out.textContent = msg; };
     try {
-      out.textContent = 'Reading the database…';
-      const t = await readDesktopDb(dbFile);
-      out.textContent = `Found ${pl(t.plants.length, 'plant', 'plants')}, ${pl(t.sowings.length, 'seed batch', 'seed batches')} and ${pl(t.photos.length, 'photo', 'photos')}. Importing…`;
+      const t = await readDesktopDb(dbFile, step);
+      step(`Found ${pl(t.plants.length, 'plant', 'plants')}, ${pl(t.sowings.length, 'seed batch', 'seed batches')} and ${pl(t.photos.length, 'photo', 'photos')}. Saving records…`);
       bar.hidden = false;
       const stats = await importDesktop(t, photoFiles, p => {
-        if (p.phase === 'photos') { out.textContent = `Preparing photo ${p.done} of ${p.total}…`; U.$('i', bar).style.width = `${Math.round(p.done / p.total * 100)}%`; }
+        if (p.phase === 'photos') {
+          step(`Preparing photo ${p.done} of ${p.total}: ${p.name}`);
+          U.$('i', bar).style.width = `${Math.round(p.done / p.total * 100)}%`;
+        }
       });
       bar.hidden = true;
-      out.textContent = `Imported ${pl(stats.plants, 'plant', 'plants')}, ${pl(stats.sowings, 'seed batch', 'seed batches')}, ${pl(stats.entries, 'history entry', 'history entries')} and ${pl(stats.photos, 'photo', 'photos')}.` +
-        (stats.photosMissing ? ` ${stats.photosMissing} photos were not imported because their files weren't selected (you can run the import again with them).` : '');
+      const secs = Math.round((Date.now() - t0) / 1000);
+      out.textContent = `Imported ${pl(stats.plants, 'plant', 'plants')}, ${pl(stats.sowings, 'seed batch', 'seed batches')}, ${pl(stats.entries, 'history entry', 'history entries')} and ${pl(stats.photos, 'photo', 'photos')} in ${secs} s.` +
+        (stats.photosMissing ? ` ${pl(stats.photosMissing, 'photo was', 'photos were')} not imported because the files weren't selected. You can run the import again with them.` : '') +
+        (stats.failed.length ? ` ${pl(stats.failed.length, 'photo', 'photos')} could not be read: ${stats.failed.slice(0, 5).join(', ')}${stats.failed.length > 5 ? '…' : ''}` : '');
       const n = {};
       for (const k of ['plant', 'sowing', 'photo']) n[k] = (await S.all(k)).length;
       U.$('#bkInfo', main).textContent = `${pl(n.plant, 'plant', 'plants')}, ${pl(n.sowing, 'seed batch', 'seed batches')} and ${pl(n.photo, 'photo', 'photos')} on this device.`;
       if (await D.connected()) sync().catch(() => {});
-    } catch (err) { console.error(err); out.textContent = `Import failed: ${err.message}`; }
+    } catch (err) { console.error(err); bar.hidden = true; out.textContent = `Import failed: ${err.message}`; }
     btn.disabled = false;
   });
 

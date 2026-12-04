@@ -6,15 +6,18 @@ import * as S from './store.js';
 import { savePhoto } from './ui.js';
 
 let SQLp = null;
+const withTimeout = (p, ms, msg) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error(msg)), ms))]);
+
 function loadSql() {
   if (SQLp) return SQLp;
-  SQLp = new Promise((resolve, reject) => {
+  SQLp = withTimeout(new Promise((resolve, reject) => {
     const s = document.createElement('script');
     s.src = 'vendor/sql-wasm.js';
     s.onload = () => window.initSqlJs({ locateFile: f => `vendor/${f}` }).then(resolve, reject);
-    s.onerror = () => reject(new Error('Could not load the database reader'));
+    s.onerror = () => reject(new Error('Could not load the database reader (vendor/sql-wasm.js)'));
     document.head.appendChild(s);
-  });
+  }), 30000, 'The database reader took too long to load. Check your connection and reload the page.');
+  SQLp.catch(() => { SQLp = null; });
   return SQLp;
 }
 
@@ -45,9 +48,14 @@ function rows(db, table) {
 function clean(o) { for (const k of Object.keys(o)) if (o[k] === undefined) delete o[k]; return o; }
 
 // Reads the file and reports what it holds, without saving anything.
-export async function readDesktopDb(file) {
+export async function readDesktopDb(file, step = () => {}) {
+  step('Loading the database reader…');
   const SQL = await loadSql();
-  const db = new SQL.Database(new Uint8Array(await file.arrayBuffer()));
+  step(`Opening ${file.name} (${(file.size / 1048576).toFixed(1)} MB)…`);
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const head = new TextDecoder().decode(bytes.slice(0, 15));
+  if (head !== 'SQLite format 3') throw new Error(`${file.name} is not a SQLite database. Choose collection.db from the desktop app's folder.`);
+  const db = new SQL.Database(bytes);
   const t = {};
   for (const name of ['plants', 'measurements', 'events', 'flowering', 'photos', 'soil_mixes', 'soil_mix_components', 'sowings', 'seedling_counts', 'sowing_events']) t[name] = rows(db, name);
   db.close();
@@ -104,23 +112,34 @@ export async function importDesktop(t, photoFiles, progress = () => {}) {
   for (const r of t.sowing_events) if (sid(r) && add('sowing_events', r.id, { type: 'sowingEvent', sowingId: sid(r), date: normDate(r.event_date), eventType: str(r.event_type), notes: str(r.notes) })) stats.entries++;
 
   progress({ phase: 'records', done: out.length, total: out.length });
-  await S.saveMany(out, { markDirty: true });
+  await withTimeout(S.saveMany(out, { markDirty: true }), 60000, 'Saving records on this device took too long.');
 
   // Photos: only those whose file was supplied.
   const todo = t.photos.filter(r => !existing.has(`photos:${r.id}`));
+  stats.failed = [];
   let i = 0;
   for (const r of todo) {
     i++;
-    const f = photoFiles.get(String(r.file_name));
+    const name = String(r.file_name || '').split(/[\\/]/).pop();
+    const f = photoFiles.get(name);
     if (!f) { stats.photosMissing++; continue; }
-    progress({ phase: 'photos', done: i, total: todo.length });
+    progress({ phase: 'photos', done: i, total: todo.length, name });
+    // The desktop app files seed batch photos under plant 1 as a placeholder.
+    const sowingId = idOf('sowings', r.sowing_id);
     const fields = clean({
-      plantId: idOf('plants', r.plant_id), sowingId: idOf('sowings', r.sowing_id), floweringId: idOf('flowering', r.flowering_id),
+      plantId: sowingId ? undefined : idOf('plants', r.plant_id), sowingId, floweringId: idOf('flowering', r.flowering_id),
       date: normDate(r.photo_date) || S.today(), caption: str(r.caption), legacyId: `photos:${r.id}`,
     });
     if (!fields.plantId && !fields.sowingId) { stats.photosMissing++; continue; }
-    try { await savePhoto(f, fields); stats.photos++; }
-    catch (e) { console.warn('photo import', r.file_name, e); stats.photosMissing++; }
+    try {
+      await withTimeout(savePhoto(f, fields), 45000, 'took too long');
+      stats.photos++;
+    } catch (e) {
+      console.warn('photo import', name, e);
+      stats.failed.push(`${name} (${e.message || 'could not be read'})`);
+    }
+    // Let the page update between photos.
+    await new Promise(res => setTimeout(res, 0));
   }
   return stats;
 }
