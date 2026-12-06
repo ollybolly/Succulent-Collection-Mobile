@@ -7,7 +7,7 @@ import { sync, writeTables, tablesAsCsv } from './sync.js';
 import { readDesktopDb, importDesktop } from './import.js';
 import { APP_NAME } from './config.js';
 
-export const VERSION = '1.0.6';
+export const VERSION = '1.0.7';
 const { esc, icon } = U;
 const pl = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
@@ -30,10 +30,12 @@ export async function settingsView(main) {
       <button class="btn" type="submit">Save key</button></form>`;
   } else if (!connected) {
     dbx = `<p>Your records and photos are saved on this device. Connect Dropbox to back them up and use them on other devices.</p>
-      <div class="btn-row"><button class="btn" id="connect">${icon('dropbox')}Connect Dropbox</button></div>
+      <div class="btn-row"><a class="btn" id="connect" href="#" rel="noopener">${icon('dropbox')}Connect Dropbox</a></div>
       <div id="codeBox" ${awaitingCode ? '' : 'hidden'}>
         <form class="form" id="codeForm">${U.field('Code from Dropbox', U.input('code', '', 'autocapitalize="none" autocomplete="off" spellcheck="false"'), 'After allowing access, Dropbox shows a code. Copy it, come back here and paste it.')}
-        <button class="btn" type="submit">Finish connecting</button></form></div>
+        <button class="btn" type="submit">Finish connecting</button></form>
+        <p class="small">If Dropbox didn't open, copy the sign-in link, paste it into Safari, then bring the code back here.</p>
+        <button type="button" class="btn secondary" id="copyLink">Copy sign-in link</button></div>
       <p class="small">App key: <code>${esc(D.getKey())}</code> · <button class="text-btn" id="changeKey" style="font-size:13px;min-height:0;padding:0">change</button></p>`;
   } else {
     dbx = `<p class="status">Connected${acct?.name ? ` as ${esc(acct.name)}` : ''}</p>
@@ -79,13 +81,28 @@ export async function settingsView(main) {
   });
   U.$('#changeKey', main)?.addEventListener('click', async () => { await D.setKey(''); refresh(); });
 
-  U.$('#connect', main)?.addEventListener('click', async () => {
-    // In the home-screen app, Dropbox can't send us back automatically, so it shows a code to paste.
+  // The sign-in link is prepared before the tap: iPhone only opens a link that is ready
+  // the moment it is tapped. In the home-screen app, Dropbox can't send us back
+  // automatically, so it opens in its own sheet and shows a code to paste.
+  const connectBtn = U.$('#connect', main);
+  if (connectBtn) {
     const standalone = D.isStandalone();
-    const url = await D.authUrl({ redirect: !standalone });
-    if (standalone) { U.$('#codeBox', main).hidden = false; window.open(url, '_blank'); }
-    else location.href = url;
-  });
+    let signInUrl = null;
+    D.authUrl({ redirect: !standalone }).then(url => {
+      signInUrl = url;
+      connectBtn.href = url;
+      if (standalone) connectBtn.target = '_blank';
+    }).catch(e => U.toast(e.message));
+    connectBtn.addEventListener('click', e => {
+      if (!signInUrl) { e.preventDefault(); U.toast('Getting the sign-in link ready. Tap again in a moment.'); return; }
+      if (standalone) U.$('#codeBox', main).hidden = false;
+    });
+    U.$('#copyLink', main)?.addEventListener('click', async () => {
+      if (!signInUrl) return;
+      try { await navigator.clipboard.writeText(signInUrl); U.toast('Sign-in link copied'); }
+      catch { prompt('Copy this link', signInUrl); }
+    });
+  }
   U.$('#codeForm', main)?.addEventListener('submit', async e => {
     e.preventDefault();
     try { await D.finishSignIn(e.target.elements.code.value); U.toast('Dropbox connected'); await sync().catch(() => {}); refresh(); }

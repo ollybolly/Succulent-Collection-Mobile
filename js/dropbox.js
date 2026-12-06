@@ -33,13 +33,20 @@ async function challengeFor(verifier) {
 }
 
 // Build the Dropbox sign-in link. With redirect=false Dropbox shows a code to paste back.
+// A sign-in already under way is reused, so a code Dropbox has shown still works
+// even if the page reloads before it is pasted.
 export async function authUrl({ redirect }) {
   if (!appKey) throw new Error('No Dropbox app key set');
-  const verifier = b64url(crypto.getRandomValues(new Uint8Array(48)));
-  const state = b64url(crypto.getRandomValues(new Uint8Array(12)));
-  localStorage.setItem('dbx_verifier', verifier);
-  localStorage.setItem('dbx_state', state);
-  localStorage.setItem('dbx_redirect', redirect ? '1' : '0');
+  const mode = redirect ? '1' : '0';
+  let verifier = localStorage.getItem('dbx_verifier');
+  let state = localStorage.getItem('dbx_state');
+  if (!verifier || !state || localStorage.getItem('dbx_redirect') !== mode) {
+    verifier = b64url(crypto.getRandomValues(new Uint8Array(48)));
+    state = b64url(crypto.getRandomValues(new Uint8Array(12)));
+    localStorage.setItem('dbx_verifier', verifier);
+    localStorage.setItem('dbx_state', state);
+    localStorage.setItem('dbx_redirect', mode);
+  }
   const p = new URLSearchParams({
     client_id: appKey, response_type: 'code', code_challenge: await challengeFor(verifier),
     code_challenge_method: 'S256', token_access_type: 'offline', state,
