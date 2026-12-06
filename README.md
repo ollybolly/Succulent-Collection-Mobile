@@ -16,68 +16,74 @@ It's a web app, so there's nothing to install from the App Store. You open a web
 - **Plant page:** large photo, key details, a growth chart, and one history list of photos, measurements, events, flowering and soil mixes. Quick buttons for the things you record most.
 - **Seed batches:** stages (sown, first germination, enclosure opened and removed), seedling counts with photos, treatments and pathogen notes, a survival chart, and "Graduate" to turn a seedling into a plant linked to its batch.
 - **Photos:** every photo in one grid, plus a list of active plants that still need a photo.
-- **Import:** reads the desktop app's `collection.db` and `www/photos` folder, so nothing needs re-entering.
-- **Dropbox sync:** each person signs in to their own Dropbox. Records and photos sync between your phone, tablet and computer.
+- **Dropbox sync:** each person signs in to their own Dropbox. Records and photos sync between your phone and computer.
+- **Import:** brings in a collection from the desktop app, so nothing needs re-entering.
+
+## Getting started
+
+1. Open **https://ollybolly.github.io/Succulent-Collection-Mobile/** on your phone or computer.
+2. On an iPhone, tap **Share → Add to Home Screen** in Safari, then open the app from your home screen.
+3. Go to **Settings → Connect Dropbox** and allow access.
+
+The [How to use guide](docs/HOW-TO-USE.md#2-setting-up-the-app) has the full steps, including the code you paste back in on a phone.
 
 ## Where your data lives
 
-On each device, the app keeps a copy in the browser's storage so it works offline. In Dropbox it uses its own app folder (`Apps/<your app name>/`):
+Your plants and photos stay on your own devices and in your own Dropbox, in a folder called **Apps → Succulent Collection**. Nothing is kept anywhere else. Each person who uses the app connects their own Dropbox, so nobody else sees your collection.
 
-| File | Contents |
-|---|---|
-| `collection.json` | All records (plants, measurements, events, flowering, soil mixes, seed batches, counts) |
-| `photos/<id>.jpg` | One file per photo, resized to 2000 px on the long side |
-| `tables/*.csv` | Plain tables for R or Excel, written when you tap **Save CSV tables to Dropbox** in Settings |
+## Sharing with a friend
 
-In R, `jsonlite::fromJSON("collection.json")$records` gives you every record in one data frame, or use the CSV tables.
+Send them the link above. They add it to their home screen and connect their own Dropbox.
 
-When two devices change the same record, the more recent change is kept. Deletions also sync.
+---
 
-## Set up (once)
+## For developers
 
-### 1. Put the app online with GitHub Pages
+These notes are for whoever looks after a copy of the app. You don't need them to use it.
 
-1. On GitHub, open this repository's **Settings → General**, scroll to **Danger Zone** and change the visibility to **Public**. GitHub Pages is free for public repositories. The repository holds only the app's code, never your data.
+<details>
+<summary><strong>Show set-up and maintenance notes</strong></summary>
+
+### Put the app online with GitHub Pages
+
+1. On GitHub, open this repository's **Settings → General**, scroll to **Danger Zone** and change the visibility to **Public**. GitHub Pages is free for public repositories. The repository holds only the app's code, never anyone's data.
 2. Open **Settings → Pages**. Under **Build and deployment**, choose **Deploy from a branch**, branch `main`, folder `/ (root)`, and save.
-3. After a minute the app is at `https://ollybolly.github.io/Succulent-Collection-Mobile/`.
+3. After a minute the app is at `https://<github-username>.github.io/<repository-name>/`.
 
-### 2. Make a Dropbox app (about five minutes)
+### Make a Dropbox app (about five minutes)
 
 1. Go to <https://www.dropbox.com/developers/apps> and sign in.
 2. **Create app** → **Scoped access** → **App folder** → name it, for example `Succulent Collection`.
 3. On the **Permissions** tab, tick `files.content.write` and `files.content.read` (and leave `account_info.read`, which is ticked already). Click **Submit**.
 4. On the **Settings** tab:
-   - Under **OAuth 2 → Redirect URIs**, add the app's address exactly as Settings shows it, for example `https://ollybolly.github.io/Succulent-Collection-Mobile/`.
+   - Under **OAuth 2 → Redirect URIs**, add the app's address exactly as the app's Settings screen shows it, including capitals and the slash at the end.
    - Under **Allow public clients (Implicit Grant & PKCE)**, choose **Allow**.
    - Copy the **App key**.
-5. Paste the app key into `js/config.js` (`DROPBOX_APP_KEY = '...'`) and commit it, so everyone who opens your copy of the app can connect without extra steps. The app key is not a secret. For a quick trial you can paste it into the app's Settings screen instead, but then you have to enter it on each device.
+5. Paste the app key into `js/config.js` (`DROPBOX_APP_KEY = '...'`) and commit it, so everyone who opens your copy of the app can connect without extra steps. The app key is not a secret.
 
-A new Dropbox app is in development mode, and at first only you can connect. To let a few friends connect, click **Enable additional users** on the Dropbox app's Settings tab. To share it widely, click **Apply for production**.
+A new Dropbox app is in development mode, and at first only its owner can connect. To let other people connect, click **Enable additional users** on the Dropbox app's **Settings** tab. Up to 500 accounts can then connect. Once 50 have connected, Dropbox gives you two weeks to apply for production status (free) before it stops new people joining.
 
-### 3. Bring in your existing collection (on your computer)
+### Running your own copy
 
-1. Open the app's address in a browser on your computer.
-2. **Settings → Connect Dropbox**.
-3. **Settings → Import from the desktop app**: choose `collection.db`, then select all the photos in the desktop app's `www/photos` folder (or tick **Choose a whole folder instead**). Tap **Import**.
-4. The app syncs to Dropbox. Your phone picks everything up when you connect it.
+Anyone can fork this repository and follow the two steps above with their own GitHub account and Dropbox app.
 
-### 4. Add it to your iPhone
+### Data format
 
-1. Open the app's address in **Safari**.
-2. Tap **Share → Add to Home Screen**.
-3. Open it from the home screen, go to **Settings → Connect Dropbox**, allow access, then copy the code Dropbox shows and paste it back into the app. (A home-screen app can't receive the automatic sign-in, so Dropbox gives you a code instead.)
+In each person's Dropbox app folder:
 
-The home-screen app keeps its own storage, separate from Safari, so connect Dropbox from the home-screen app even if you've already connected in Safari.
+| File | Contents |
+|---|---|
+| `collection.json` | All records (plants, measurements, events, flowering, soil mixes, seed batches, counts, photo details) |
+| `photos/<id>.jpg` | One file per photo, resized to 2000 px on the long side |
+| `tables/*.csv` | Plain tables for R or Excel, written when the user taps **Save CSV tables to Dropbox** in Settings |
 
-## Sharing with a friend
+Each record has an `id` and an `updatedAt` time. When two devices change the same record, the more recent change is kept, and deleted records are kept as small markers so deletions sync. Records imported from the desktop app carry a `legacyId`, so a collection imported on two devices merges instead of doubling up.
 
-Send them the link. They add it to their home screen and connect their own Dropbox. First click **Enable additional users** in your Dropbox app's settings (see above). Their collection stays in their Dropbox and yours stays in yours. If they want to run their own copy, they can fork this repository and follow the set-up steps with their own Dropbox app.
+### Updating the app
 
-## Updating the app
+Change the files, then raise the version in `sw.js` (`CACHE = 'succulents-v…'`) and in `js/settings.js` (`VERSION`). The app fetches new files whenever it opens with a connection, and the version number shows in **Settings → About**.
 
-Change the files, then raise the version in `sw.js` (`CACHE = 'succulents-v…'`) and in `js/settings.js` (`VERSION`) so phones fetch the new version. The app updates the next time it is opened twice.
-
-## Files
+### Files
 
 ```
 index.html            page shell
@@ -94,7 +100,10 @@ js/import.js          reads the desktop app's SQLite database
 js/images.js          photo resizing
 sw.js                 offline support
 vendor/               sql.js (MIT licence), used only for the import
+docs/                 how-to-use guide and its images
 ```
+
+</details>
 
 ## Licence
 
