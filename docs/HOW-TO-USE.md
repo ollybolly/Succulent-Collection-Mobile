@@ -1,5 +1,7 @@
 # How to use Succulent Collection
 
+![The app in use: plant list, photo grid and a plant's flowering history](images/hero.jpg)
+
 This guide covers everyday use of the phone app: adding plants, taking photos, recording growth and flowering, following seed batches, and keeping everything backed up in Dropbox.
 
 Some of the screenshots show sample plants.
