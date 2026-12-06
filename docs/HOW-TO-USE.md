@@ -194,10 +194,10 @@ Each batch follows the same path from sowing to graduation:
 
 ```mermaid
 flowchart LR
-    S[Sown] --> G[First germination] --> O[Enclosure opened] --> R[Enclosure removed] --> P["Graduate<br/>(new plant linked to the batch)"]
-    C["Seedling counts<br/>with photos"] -.-> G & O & R
-    E["Events: treatments,<br/>pathogens, thinning"] -.-> G & O & R
+    S[Sown] --> G[First germination] --> O[Enclosure opened] --> R[Enclosure removed] --> P[Graduate to a plant]
 ```
+
+Record seedling counts, photos and events (treatments, pathogens, thinning) at any time along the way.
 
 ![Seed batch list, new seed batch form, batch page and stages](images/seed-screens.png)
 
