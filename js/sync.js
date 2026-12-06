@@ -75,6 +75,9 @@ async function run(attempt = 0) {
     for (const l of localMap.values()) if (!remoteMap.has(l.id)) remoteStale = true;
     if (toSaveLocal.length) await S.saveMany(toSaveLocal);
 
+    // The same desktop collection imported on two devices: keep one copy of each record.
+    if (await collapseImportDuplicates(new Set(remoteMap.keys()))) remoteStale = true;
+
     // 3. Send new photos before the file that lists them.
     const photos = [...(await S.loadAll()).values()].filter(r => r.type === 'photo');
     const pending = photos.filter(p => !p.deleted && !p._uploaded);
@@ -116,6 +119,64 @@ async function run(attempt = 0) {
     set('error', e.code === 'not_connected' ? 'Not connected' : 'Sync failed', e);
     throw e;
   }
+}
+
+// Records imported from the desktop app carry a `legacyId` (e.g. "plants:12").
+// If two devices each imported the same database, each record exists twice under
+// different ids. Keep the copy already in Dropbox (else the oldest), point every
+// child record at it, carry over any later edits, and mark the other copy deleted.
+const LINKS = ['plantId', 'sowingId', 'countId', 'floweringId', 'coverPhotoId'];
+const SKIP = new Set(['id', 'createdAt', 'updatedAt', 'legacyId', 'deleted', '_uploaded', '_remoteMissing', 'file']);
+
+export async function collapseImportDuplicates(remoteIds = new Set()) {
+  const all = [...(await S.loadAll()).values()];
+  const byKey = new Map();
+  for (const r of all) {
+    if (!r.legacyId || r.deleted) continue;
+    if (!byKey.has(r.legacyId)) byKey.set(r.legacyId, []);
+    byKey.get(r.legacyId).push(r);
+  }
+  const remap = new Map();
+  const keepers = new Map();
+  for (const list of byKey.values()) {
+    if (list.length < 2) continue;
+    list.sort((a, b) => (Number(remoteIds.has(b.id)) - Number(remoteIds.has(a.id))) || (a.createdAt || '').localeCompare(b.createdAt || ''));
+    const keep = { ...list[0] };
+    for (const d of list.slice(1)) {
+      remap.set(d.id, keep.id);
+      // A copy edited after import wins for its own fields.
+      if ((d.updatedAt || '') > (keep.updatedAt || '')) {
+        for (const [k, v] of Object.entries(d)) if (!SKIP.has(k)) keep[k] = v;
+        keep.updatedAt = S.nowIso();
+        keepers.set(keep.id, keep);
+      }
+    }
+  }
+  if (!remap.size) return 0;
+
+  const changed = [];
+  for (const r of all) {
+    if (r.deleted) continue;
+    if (remap.has(r.id)) {
+      const tomb = { id: r.id, type: r.type, createdAt: r.createdAt, updatedAt: S.nowIso(), deleted: true };
+      if (r.type === 'photo') { tomb.file = r.file; tomb._uploaded = r._uploaded; }
+      changed.push(tomb);
+      continue;
+    }
+    const c = { ...(keepers.get(r.id) || r) };
+    let touched = keepers.has(r.id);
+    for (const k of LINKS) if (c[k] && remap.has(c[k])) { c[k] = remap.get(c[k]); touched = true; }
+    if (touched) { c.updatedAt = S.nowIso(); changed.push(c); }
+  }
+  // Reuse photo images already on this device instead of downloading them again.
+  for (const [dup, keep] of remap) {
+    const b = await S.getBlob(dup);
+    if (b && !(await S.getBlob(keep))) await S.putBlob(keep, b);
+    if (b) await S.deleteBlob(dup);
+  }
+  await S.saveMany(changed, { markDirty: true });
+  console.info(`Merged ${remap.size} duplicate imported records`);
+  return remap.size;
 }
 
 let thumbRun = null;
