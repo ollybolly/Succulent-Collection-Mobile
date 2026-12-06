@@ -104,8 +104,13 @@ export async function listView(main) {
     const target = order.slice(order.indexOf(l)).find(x => present.has(x)) || [...present].pop();
     const head = target && main.querySelector(`.group-head[data-letter="${target}"]`);
     if (!head) return;
-    const offset = U.$('.topbar').offsetHeight;
-    window.scrollTo(0, head.getBoundingClientRect().top + window.scrollY - offset);
+    // Genus headings stay pinned at the top once scrolled past, so their own position
+    // can't be trusted. Measure from the first plant under the heading instead.
+    const anchor = head.nextElementSibling || head;
+    const offset = U.$('.topbar').offsetHeight + head.offsetHeight;
+    const y = Math.max(0, anchor.getBoundingClientRect().top + window.scrollY - offset);
+    window.scrollTo(0, y);
+    requestAnimationFrame(() => window.scrollTo(0, y));
     const b = U.$('#azBubble', main);
     b.textContent = target;
     b.classList.add('show');
