@@ -2,18 +2,18 @@
 
 This guide covers everyday use of the phone app: adding plants, taking photos, recording growth and flowering, following seed batches, and keeping everything backed up in Dropbox.
 
-The screenshots show sample plants.
+Some of the screenshots show sample plants.
 
 **Contents**
 
 1. [How it fits together](#1-how-it-fits-together)
-2. [Getting started](#2-getting-started)
+2. [Setting up the app](#2-setting-up-the-app)
 3. [Finding your way around](#3-finding-your-way-around)
 4. [Plants](#4-plants)
 5. [Seed batches](#5-seed-batches)
 6. [Photos](#6-photos)
 7. [Syncing and backups](#7-syncing-and-backups)
-8. [Using your data in R or Excel](#8-using-your-data-in-r-or-excel)
+8. [Importing and exporting](#8-importing-and-exporting)
 9. [Sharing with a friend](#9-sharing-with-a-friend)
 10. [Troubleshooting](#10-troubleshooting)
 
@@ -21,61 +21,59 @@ The screenshots show sample plants.
 
 ## 1. How it fits together
 
-The app keeps a copy of your collection on each device you use, so it works in the greenhouse without reception. Whenever it can reach the internet, it syncs that copy with your own Dropbox. Every device you connect ends up with the same collection.
+There are three ways to keep your collection: the app on your iPhone, the same app in a web browser on your computer, and the original R Shiny desktop app. The iPhone and the browser each keep a copy and sync through your own Dropbox, so they always show the same collection, even without reception. The Shiny app keeps its own database on your computer and doesn't sync with the other two.
 
 ```mermaid
 flowchart LR
-    phone["iPhone<br/>(home-screen app)"]
-    laptop["Computer<br/>(web browser)"]
+    subgraph app["Succulent Collection app"]
+        phone["iPhone<br/>(home-screen app)"]
+        laptop["Computer<br/>(web browser)"]
+    end
     dbx[("Your Dropbox<br/>Apps/Succulent Collection")]
-    shiny["Desktop Shiny app<br/>collection.db + www/photos"]
-    r["R or Excel"]
+    shiny["R Shiny desktop app<br/>(own database, no sync)"]
 
     phone <-->|sync| dbx
     laptop <-->|sync| dbx
-    shiny -->|import once| laptop
-    dbx -->|CSV tables| r
 ```
 
-- Nothing is stored on a server run by anyone else. The app's code is on GitHub, and your data is on your devices and in your Dropbox.
+- Nothing is stored on a server run by anyone else. The app's code is on GitHub. Your phone or browser downloads a small copy of it (well under 1 MB) and keeps it, so the app runs on your device and works offline. Your data stays on your devices and in your Dropbox.
 - Each person signs in to their own Dropbox, so two people using the app never see each other's plants.
+- A collection kept in the Shiny app can be copied into the phone app (see [section 8, Importing and exporting](#8-importing-and-exporting)).
 
 ---
 
-## 2. Getting started
+## 2. Setting up the app
 
-You only need to do this once.
+### Overview of setup
+
+You can use the app on your iPhone, on your computer, or on both. You don't need both. Each one you connect to your Dropbox stays in sync with the others. Set up whichever you want once, following its part below.
 
 ```mermaid
 flowchart TD
-    A["Open the app on your computer<br/>ollybolly.github.io/Succulent-Collection-Mobile"] --> B["Settings → Connect Dropbox<br/>and allow access"]
-    B --> C["Settings → Import from the desktop app<br/>choose collection.db and the photos"]
-    C --> D["The app uploads everything to Dropbox"]
-    D --> E["On your iPhone, open the address in Safari<br/>Share → Add to Home Screen"]
-    E --> F["Open it from the home screen<br/>Settings → Connect Dropbox"]
-    F --> G["Your collection appears on the phone"]
+    subgraph C["On a computer (optional)"]
+        c1["Open ollybolly.github.io/Succulent-Collection-Mobile<br/>in a web browser"] --> c2["Settings → Connect Dropbox"]
+    end
+    subgraph P["On an iPhone (optional)"]
+        p1["Open the same address in Safari<br/>Share → Add to Home Screen"] --> p2["Open it from the home screen<br/>Settings → Connect Dropbox"]
+    end
+    dbx[("Your Dropbox")]
+    c2 --> dbx
+    p2 --> dbx
+    dbx --> s["Every device you connect<br/>shows the same plants"]
 ```
 
-### On your computer
+### Detailed setup
+
+#### On your computer
 
 1. Open **https://ollybolly.github.io/Succulent-Collection-Mobile/** in Chrome, Safari, Edge or Firefox.
 2. Tap **Settings**, then **Connect Dropbox**. Dropbox asks whether to allow access. Tap **Allow**, and you're returned to the app, which now shows **Connected**.
-3. In **Import from the desktop app**:
-   - For **Database file**, choose `collection.db` from the Shiny app's folder (the folder that holds `app.R`).
-   - For **Photos**, open the `www/photos` folder and select all the files, or tick **Choose a whole folder instead** and pick the folder.
-   - Tap **Import**. Photos take a few seconds each to prepare.
 
-You can run the import again at any time. Anything already imported is skipped, so it's safe to import the records first and add the photos later.
+Once connected, the label at the top of the screen says **Synced**.
 
-<table><tr>
-<td><img src="images/settings-connect.png" width="250" alt="Settings before connecting Dropbox"></td>
-<td><img src="images/settings-import.png" width="250" alt="Import from the desktop app"></td>
-<td><img src="images/settings-connected.png" width="250" alt="Settings once connected"></td>
-</tr><tr>
-<td>Before connecting</td><td>Importing from the desktop app</td><td>Connected to Dropbox</td>
-</tr></table>
+![Settings before connecting, importing, and connected](images/getting-started.png)
 
-### On your iPhone
+#### On your iPhone
 
 1. Open the same address in **Safari**.
 2. Tap the **Share** button, then **Add to Home Screen**, then **Add**.
@@ -84,6 +82,15 @@ You can run the import again at any time. Anything already imported is skipped, 
 
 The code step only happens on the phone, because a home-screen app can't be reopened automatically after you sign in.
 
+#### On an Android phone (not yet tested)
+
+The app should also work on Android phones, but it hasn't been tested on one yet.
+
+1. Open the same address in **Chrome**.
+2. Tap the **⋮** menu, then **Add to Home screen** or **Install app**.
+3. Open **Succulents** from your home screen.
+4. Go to **Settings → Connect Dropbox** and tap **Allow**. If Dropbox shows a code, copy it, switch back to the app, paste it into **Code from Dropbox** and tap **Finish connecting**.
+
 ---
 
 ## 3. Finding your way around
@@ -91,7 +98,7 @@ The code step only happens on the phone, because a home-screen app can't be reop
 The tabs along the bottom take you to the four parts of the app.
 
 | Tab | What it's for |
-|---|---|
+| --- | --- |
 | **Plants** | Your collection, grouped by genus |
 | **Seeds** | Seed batches, from sowing to graduation |
 | **Photos** | Every photo in one grid |
@@ -110,21 +117,19 @@ Most pages share the same pattern:
 
 ### The plant list
 
-<img src="images/plants-list.png" width="260" align="right" alt="Plant list">
-
 - **Search** finds plants by genus, species, cultivar, common name, family, supplier, origin or notes.
 - The **status buttons** (Active, All, Archived, Deceased, Gifted) filter the list. The app opens on **Active**.
 - **Sort** switches between alphabetical (grouped by genus) and **recent activity**, which brings the plants you've worked on lately to the top.
-- **Summer** and **Winter** labels show plants with a dormant season.
+- **Summer dormant** and **Winter dormant** labels show plants that rest in that season.
 - Tap a plant to open its page.
 
 The app remembers your search, filter and sort the next time you open it.
 
-<br clear="right"/>
-
 ### A plant's page
 
-<img src="images/plant-page-annotated.png" width="260" align="right" alt="Plant page with numbered parts">
+The numbers match the screenshot of the plant page below.
+
+![Plant list, plant page with numbered parts, and a plant's history](images/plant-screens.png)
 
 1. **Main photo.** Tap to view full screen and swipe through all the plant's photos.
 2. **Photo strip.** Tap any thumbnail to open that photo.
@@ -133,10 +138,8 @@ The app remembers your search, filter and sort the next time you open it.
 5. **Edit** changes the plant's details.
 6. **Sync status** shows whether your latest changes have reached Dropbox.
 
-<br clear="right"/>
-
 | Button | What it records |
-|---|---|
+| --- | --- |
 | **Take photo** | Opens the camera |
 | **Add photos** | Picks one or more photos from your library |
 | **Measure** | Height and width in mm, and the number of offsets, heads or pads |
@@ -146,17 +149,9 @@ The app remembers your search, filter and sort the next time you open it.
 
 When you add a photo, you can change its date and add a caption before saving.
 
-<table><tr>
-<td><img src="images/sheet-measure.png" width="250" alt="Measurement form"></td>
-<td><img src="images/sheet-flower.png" width="250" alt="Flowering form"></td>
-<td><img src="images/sheet-mix.png" width="250" alt="Soil mix form"></td>
-</tr><tr>
-<td>Measurement</td><td>Flowering</td><td>Soil mix</td>
-</tr></table>
+![Measurement, flowering and soil mix forms](images/entry-forms.png)
 
 ### History and growth
-
-<img src="images/plant-history.png" width="260" align="right" alt="Growth chart and history list">
 
 The **Growth** chart appears once a plant has two or more measurements. It plots height and width over time, and dashed lines mark repotting.
 
@@ -169,11 +164,7 @@ The **Growth** chart appears once a plant has two or more measurements. It plots
 
 Tap an entry to change or delete it. To add photos of a flowering, tap the flowering entry and use the **Photo** or **Library** buttons in its form.
 
-<br clear="right"/>
-
 ### Viewing photos and choosing the main photo
-
-<img src="images/photo-viewer.png" width="260" align="right" alt="Full-screen photo viewer">
 
 Tap the main photo or any thumbnail to open the viewer. Swipe left and right to move between photos.
 
@@ -181,11 +172,7 @@ Tap the main photo or any thumbnail to open the viewer. Swipe left and right to 
 - **Edit** changes the photo's date or caption.
 - **Delete** removes the photo from every device.
 
-<br clear="right"/>
-
 ### Adding and editing a plant
-
-<img src="images/plant-form.png" width="260" align="right" alt="Plant form">
 
 Tap **+** on the plant list to add a plant, or **Edit** on a plant's page to change one. Only **Genus** is required.
 
@@ -195,7 +182,7 @@ Tap **+** on the plant list to add a plant, or **Edit** on a plant's page to cha
 - **Duplicate** (at the bottom of the edit form) copies a plant's details, which is useful for several plants of the same species.
 - **Delete plant** removes the plant and all its history and photos from every device. Changing the status is usually the better choice.
 
-<br clear="right"/>
+![Photo viewer and plant form](images/viewer-form.png)
 
 ---
 
@@ -210,13 +197,7 @@ flowchart LR
     E["Events: treatments,<br/>pathogens, thinning"] -.-> G & O & R
 ```
 
-<table><tr>
-<td><img src="images/seeds-list.png" width="250" alt="Seed batch list"></td>
-<td><img src="images/sowing-page.png" width="250" alt="Seed batch page"></td>
-<td><img src="images/sowing-stages.png" width="250" alt="Stages and details"></td>
-</tr><tr>
-<td>Seed batches</td><td>A batch's page</td><td>Stages and details</td>
-</tr></table>
+![Seed batch list, new seed batch form, batch page and stages](images/seed-screens.png)
 
 ### Starting a batch
 
@@ -230,19 +211,13 @@ On the **Seeds** tab, tap **+**. Enter the genus, species, seed origin, number o
 - **Survival chart:** appears once you have counts. Dashed lines mark events.
 - **Status:** when a batch is finished, set its status to **Finished** (under **Details**) to move it off the Active list.
 
-<img src="images/sheet-count.png" width="260" align="right" alt="Seedling count form">
-
 ### Graduating seedlings
 
 When a seedling is ready to join the main collection, tap **Graduate**. The app opens a new plant form with the name, source ("seed") and batch filled in. Save it and the plant shows up in your collection, with a link back to the batch. The batch page lists every plant graduated from it.
 
-<br clear="right"/>
-
 ---
 
 ## 6. Photos
-
-<img src="images/photos-grid.png" width="260" align="right" alt="Photos grid">
 
 The **Photos** tab shows every photo, newest first.
 
@@ -252,7 +227,7 @@ The **Photos** tab shows every photo, newest first.
 
 Photos are saved at up to 2000 pixels on the long side. On a phone that didn't take a photo, the app first downloads a small preview and only fetches the full image when you open it, which saves space on the phone.
 
-<br clear="right"/>
+![Photos tab](images/photos-tab.png)
 
 ---
 
@@ -263,7 +238,7 @@ Photos are saved at up to 2000 pixels on the long side. On a phone that didn't t
 The label at the top of the screen shows how things stand with Dropbox:
 
 | Label | Meaning |
-|---|---|
+| --- | --- |
 | **Synced** | Everything on this device is in Dropbox |
 | **Syncing** or **Uploading photos 3/10** | Sync is under way |
 | **Offline** | No connection. Keep working, and the app syncs when you're back online |
@@ -289,7 +264,7 @@ Changes to different things (a new measurement on the phone, new notes on the co
 
 ### Keeping data safe on the phone
 
-- Use the app from the home-screen icon. iPhones keep data for home-screen apps more reliably than for websites in Safari.
+- Use the app from the home-screen icon rather than in the regular browser. iPhones keep data for home-screen apps more reliably than for websites in Safari.
 - **Settings → Ask this device to keep the app's data** asks the phone not to clear the app's storage when space is low.
 - Dropbox is your backup. If you lose or replace your phone, install the app again, connect Dropbox, and everything comes back.
 - **Settings → Remove all data from this device** clears this device only. Anything already synced stays in Dropbox.
@@ -300,12 +275,29 @@ Changes to different things (a new measurement on the phone, new notes on the co
 
 ---
 
-## 8. Using your data in R or Excel
+## 8. Importing and exporting
+
+Most people won't need this section. It covers copying a collection in from the R Shiny desktop app, and getting your data out to analyse in R or Excel.
+
+### Importing from the Shiny app
+
+If you already keep your collection in the R Shiny desktop app, you can copy it into the phone app once. Do this on your computer.
+
+1. Open the app in your browser and check Dropbox is connected (**Settings**).
+2. In **Settings → Import from the desktop app**:
+    - For **Database file**, choose `collection.db` from the Shiny app's folder (the folder that holds `app.R`).
+    - For **Photos**, open the `www/photos` folder and select all the files, or tick **Choose a whole folder instead** and pick the folder.
+    - Tap **Import**. Photos take a few seconds each to prepare.
+3. The app uploads everything to Dropbox, and your phone picks it up the next time it syncs.
+
+You can run the import again at any time. Anything already imported is skipped, so it's safe to import the records first and add the photos later. Changes you make later in the Shiny app don't reach the phone app unless you import again.
+
+### Exporting to R or Excel
 
 In Dropbox, the app's folder is **Apps → Succulent Collection** and holds:
 
 | File | Contents |
-|---|---|
+| --- | --- |
 | `collection.json` | Every record: plants, measurements, events, flowering, soil mixes, seed batches, counts, photo details |
 | `photos/` | Your photos as ordinary JPEG files |
 | `tables/` | CSV tables, written when you tap **Settings → Save CSV tables to Dropbox** |
@@ -342,16 +334,13 @@ The CSV tables are a snapshot. Tap **Save CSV tables to Dropbox** again whenever
 
 Send your friend the link: **https://ollybolly.github.io/Succulent-Collection-Mobile/**
 
-They follow [Getting started](#2-getting-started) with their own Dropbox account. Their collection goes into their Dropbox and yours stays in yours.
+They follow [Setting up the app](#2-setting-up-the-app) (section 2) with their own Dropbox account. Their collection goes into their Dropbox and yours stays in yours.
 
-A new Dropbox app only lets its owner connect. Before your friend can connect, open the [Dropbox App Console](https://www.dropbox.com/developers/apps), choose the app, and on its **Settings** tab click **Enable additional users** (next to **Development users**). That allows a small group of people. To share it widely, choose **Apply for production** instead.
+If Dropbox says the app can't be connected to their account, they should ask the person who shared the app with them.
 
 ---
 
 ## 10. Troubleshooting
-
-**Dropbox says the redirect URI doesn't match.**
-The address in the Dropbox App Console (**Settings → Redirect URIs**) must match the app's address exactly, including capital letters and the slash at the end: `https://ollybolly.github.io/Succulent-Collection-Mobile/`
 
 **On the iPhone, connecting goes to Dropbox but never comes back.**
 That's expected in the home-screen app. Copy the code that Dropbox shows, switch back to the app and paste it into **Code from Dropbox**.
@@ -363,7 +352,7 @@ Check the phone has a connection, then tap the label. If it keeps failing, go to
 They're still downloading from Dropbox. Give it a minute with the app open.
 
 **The app looks out of date after an update.**
-Close the app completely and open it again. It picks up new versions the second time it opens after an update.
+Close the app completely and open it again while you have a connection. It fetches the latest version each time it opens online.
 
 **The import says some photos were not imported.**
 Their files weren't selected. Run the import again and select every file in `www/photos`. Records already imported are skipped.

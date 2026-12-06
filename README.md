@@ -8,7 +8,7 @@ It's a web app, so there's nothing to install from the App Store. You open a web
 
 ## What it does
 
-- **Plants:** searchable list with photos, grouped by genus, filtered by status (active, archived, deceased, gifted).
+- **Plants:** searchable list with photos, grouped by genus, filtered by status (active, archived, deceased, gifted). An A–Z strip down the side jumps to a genus, and going back to the list returns to the plant you last opened.
 - **Plant page:** large photo, key details, a growth chart, and one history list of photos, measurements, events, flowering and soil mixes. Quick buttons for the things you record most.
 - **Seed batches:** stages (sown, first germination, enclosure opened and removed), seedling counts with photos, treatments and pathogen notes, a survival chart, and "Graduate" to turn a seedling into a plant linked to its batch.
 - **Photos:** every photo in one grid, plus a list of active plants that still need a photo.
@@ -62,6 +62,8 @@ A new Dropbox app is in development mode, and at first only you can connect. To 
 1. Open the app's address in **Safari**.
 2. Tap **Share → Add to Home Screen**.
 3. Open it from the home screen, go to **Settings → Connect Dropbox**, allow access, then copy the code Dropbox shows and paste it back into the app. (A home-screen app can't receive the automatic sign-in, so Dropbox gives you a code instead.)
+
+The home-screen app keeps its own storage, separate from Safari, so connect Dropbox from the home-screen app even if you've already connected in Safari.
 
 ## Sharing with a friend
 
