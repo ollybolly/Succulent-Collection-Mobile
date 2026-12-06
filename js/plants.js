@@ -74,7 +74,7 @@ export async function listView(main) {
       const c = U.coverFor(p, photos);
       const subBits = [p.commonName, p.acquired ? `acquired ${fmtDate(p.acquired)}` : null].filter(Boolean).map(esc);
       const tags = [
-        p.dormancy && p.dormancy !== 'none' ? `<span class="tag ${p.dormancy}">${p.dormancy === 'summer' ? 'Summer' : 'Winter'}</span>` : '',
+        p.dormancy && p.dormancy !== 'none' ? `<span class="tag ${p.dormancy}">${p.dormancy === 'summer' ? 'Summer dormant' : 'Winter dormant'}</span>` : '',
         listState.status === 'all' && p.status && p.status !== 'active' ? `<span class="tag">${esc(cap(p.status))}</span>` : '',
       ].join('');
       html += `<li data-id="${esc(p.id)}"><a class="row" href="#plant/${esc(p.id)}">
