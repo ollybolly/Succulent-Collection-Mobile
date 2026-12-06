@@ -34,7 +34,7 @@ export async function listView(main) {
       const c = counts.filter(x => x.sowingId === s.id).sort((a, b) => (b.date || '').localeCompare(a.date || ''))[0];
       const sub = [s.sowDate ? `sown ${fmtDate(s.sowDate)} (${U.ago(s.sowDate)})` : null,
         c?.surviving != null ? `${c.surviving}${s.nSeeds ? ` of ${s.nSeeds}` : ''} alive` : (s.nSeeds ? `${s.nSeeds} seeds` : null)].filter(Boolean).join(' · ');
-      return `<li><a class="row" href="#sowing/${esc(s.id)}"><div class="thumb">${ph ? `<img data-thumb="${esc(ph.id)}" alt="" hidden>` : icon('sprout')}</div>
+      return `<li data-id="${esc(s.id)}"><a class="row" href="#sowing/${esc(s.id)}"><div class="thumb">${ph ? `<img data-thumb="${esc(ph.id)}" alt="" hidden>` : icon('sprout')}</div>
         <div><div class="name">${U.sciName(s)}</div><div class="sub">${esc(sub)}</div></div>${icon('chev', 'chev')}</a></li>`;
     }).join('')}</ul>`;
     U.hydrateThumbs(main);
@@ -45,11 +45,19 @@ export async function listView(main) {
     filter = b.dataset.s; U.$$('.chip', main).forEach(c => c.classList.toggle('on', c === b)); draw();
   };
   U.$('#add', main).onclick = () => go('new-sowing');
+
+  return keepY => {
+    if (keepY != null) { window.scrollTo(0, keepY); return; }
+    const last = sessionStorage.getItem('lastSowing');
+    const el = last && main.querySelector(`li[data-id="${CSS.escape(last)}"]`);
+    if (el) el.scrollIntoView({ block: 'center' }); else window.scrollTo(0, 0);
+  };
 }
 
 export async function sowingView(main, id) {
   const s = await S.get(id);
   if (!s) { top({ title: 'Seed batch', back: 'seeds', tab: 'seeds' }); main.innerHTML = `<div class="empty"><h2>Batch not found</h2></div>`; return; }
+  sessionStorage.setItem('lastSowing', id);
   top({ title: U.plainName(s), back: 'seeds', tab: 'seeds', action: `<button class="text-btn strong" id="editBtn">Edit</button>` });
   U.$('#editBtn').onclick = () => go(`sowing/${id}/edit`);
 

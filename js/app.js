@@ -20,8 +20,9 @@ async function route() {
   main.onclick = null;
   if (U.sheetOpen()) U.closeSheet();
   const y = sameView ? window.scrollY : 0;
+  let after = null;
   try {
-    if (a === 'plants') await P.listView(main);
+    if (a === 'plants') after = await P.listView(main);
     else if (a === 'plant' && b && c === 'edit') await P.plantForm(main, b);
     else if (a === 'plant' && b) await P.plantView(main, b);
     else if (a === 'new-plant') {
@@ -30,7 +31,7 @@ async function route() {
       sessionStorage.removeItem('prefillPlant');
       await P.plantForm(main, null, pre);
     }
-    else if (a === 'seeds') await W.listView(main);
+    else if (a === 'seeds') after = await W.listView(main);
     else if (a === 'sowing' && b && c === 'edit') await W.sowingForm(main, b);
     else if (a === 'sowing' && b) await W.sowingView(main, b);
     else if (a === 'new-sowing') await W.sowingForm(main, null);
@@ -41,7 +42,9 @@ async function route() {
     console.error(e);
     main.innerHTML = `<div class="empty"><h2>Something went wrong</h2><p>${U.esc(e.message)}</p></div>`;
   }
-  window.scrollTo(0, y);
+  // List screens return to the item you last opened; a refresh keeps your place.
+  if (typeof after === 'function') after(sameView ? y : null);
+  else window.scrollTo(0, y);
 }
 
 // Re-draw read-only screens when another device's changes arrive.

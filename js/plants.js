@@ -37,6 +37,8 @@ export async function listView(main) {
     <div class="chips" id="statusChips">${['active', 'all', ...STATUSES.slice(1)].map(s => `<button class="chip${listState.status === s ? ' on' : ''}" data-s="${s}">${cap(s)}</button>`).join('')}</div>
     <div class="summary" id="sum"></div>
     <div id="rows"></div>
+    <nav class="az" id="azIndex" aria-label="Jump to genus by letter" hidden></nav>
+    <div class="az-bubble" id="azBubble" aria-hidden="true"></div>
     <button class="fab" id="add" aria-label="Add plant">${icon('plus')}</button>`;
 
   const draw = () => {
@@ -58,11 +60,16 @@ export async function listView(main) {
     if (!rows.length) { U.$('#rows', main).innerHTML = `<div class="empty"><p>No plants match.</p></div>`; return; }
 
     let html = '<ul class="list">';
-    let lastGenus = null;
+    let lastGenus = null, lastLetter = null;
+    present.clear();
     for (const p of rows) {
       if (listState.sort === 'name' && p.genus !== lastGenus) {
         lastGenus = p.genus;
-        html += `<li class="group-head">${esc(p.genus)}${p.family ? ` · ${esc(p.family)}` : ''}</li>`;
+        const L = letterOf(p.genus);
+        const first = L !== lastLetter;
+        lastLetter = L;
+        if (first) present.add(L);
+        html += `<li class="group-head"${first ? ` data-letter="${L}"` : ''}>${esc(p.genus)}${p.family ? ` · ${esc(p.family)}` : ''}</li>`;
       }
       const c = U.coverFor(p, photos);
       const subBits = [p.commonName, p.acquired ? `acquired ${fmtDate(p.acquired)}` : null].filter(Boolean).map(esc);
@@ -70,14 +77,50 @@ export async function listView(main) {
         p.dormancy && p.dormancy !== 'none' ? `<span class="tag ${p.dormancy}">${p.dormancy === 'summer' ? 'Summer' : 'Winter'}</span>` : '',
         listState.status === 'all' && p.status && p.status !== 'active' ? `<span class="tag">${esc(cap(p.status))}</span>` : '',
       ].join('');
-      html += `<li><a class="row" href="#plant/${esc(p.id)}">
+      html += `<li data-id="${esc(p.id)}"><a class="row" href="#plant/${esc(p.id)}">
         <div class="thumb">${c ? `<img data-thumb="${esc(c.id)}" alt="" hidden>` : icon('cactus')}</div>
         <div><div class="name">${U.sciName(p)}${tags}</div><div class="sub">${subBits.join(' · ') || '&nbsp;'}</div></div>
         ${icon('chev', 'chev')}</a></li>`;
     }
     U.$('#rows', main).innerHTML = html + '</ul>';
     U.hydrateThumbs(main);
+    drawIndex(rows.length);
   };
+
+  // A-Z strip down the right-hand side: tap or slide a finger to jump to a genus.
+  const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+  const present = new Set();
+  function letterOf(g) { const c = (g || '#').trim().charAt(0).toUpperCase(); return /[A-Z]/.test(c) ? c : '#'; }
+  function drawIndex(n) {
+    const az = U.$('#azIndex', main);
+    const show = listState.sort === 'name' && n >= 15 && present.size > 1;
+    az.hidden = !show;
+    main.classList.toggle('has-index', show);
+    if (show) az.innerHTML = LETTERS.map(l => `<span data-l="${l}"${present.has(l) ? '' : ' class="off"'}>${l}</span>`).join('');
+  }
+  let bubbleTimer;
+  function jump(l) {
+    const order = [...LETTERS, '#'];
+    const target = order.slice(order.indexOf(l)).find(x => present.has(x)) || [...present].pop();
+    const head = target && main.querySelector(`.group-head[data-letter="${target}"]`);
+    if (!head) return;
+    const offset = U.$('.topbar').offsetHeight;
+    window.scrollTo(0, head.getBoundingClientRect().top + window.scrollY - offset);
+    const b = U.$('#azBubble', main);
+    b.textContent = target;
+    b.classList.add('show');
+    clearTimeout(bubbleTimer);
+    bubbleTimer = setTimeout(() => b.classList.remove('show'), 600);
+  }
+  const az = U.$('#azIndex', main);
+  let dragging = false;
+  const pick = e => { const el = document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-l]'); if (el) jump(el.dataset.l); };
+  az.addEventListener('pointerdown', e => { dragging = true; try { az.setPointerCapture(e.pointerId); } catch { /* ignore */ } pick(e); e.preventDefault(); });
+  az.addEventListener('pointermove', e => { if (dragging) pick(e); });
+  const stop = () => { dragging = false; };
+  az.addEventListener('pointerup', stop);
+  az.addEventListener('pointercancel', stop);
+
   draw();
 
   U.$('#q', main).addEventListener('input', e => { listState.q = e.target.value; keepState(); draw(); });
@@ -91,12 +134,21 @@ export async function listView(main) {
     if (e.target.id === 'sortBtn') { listState.sort = listState.sort === 'name' ? 'recent' : 'name'; keepState(); draw(); }
   };
   U.$('#add', main).onclick = () => go('new-plant');
+
+  // Come back to the plant you last opened, centred on screen.
+  return keepY => {
+    if (keepY != null) { window.scrollTo(0, keepY); return; }
+    const last = sessionStorage.getItem('lastPlant');
+    const el = last && main.querySelector(`li[data-id="${CSS.escape(last)}"]`);
+    if (el) el.scrollIntoView({ block: 'center' }); else window.scrollTo(0, 0);
+  };
 }
 
 // ---------- Plant page ----------
 export async function plantView(main, id) {
   const p = await S.get(id);
   if (!p) { main.innerHTML = `<div class="empty"><h2>Plant not found</h2><p>It may have been deleted on another device.</p></div>`; top({ title: 'Plant', back: 'plants', tab: 'plants' }); return; }
+  sessionStorage.setItem('lastPlant', id);
   top({ title: U.plainName(p), back: 'plants', tab: 'plants', action: `<button class="text-btn strong" id="editBtn">Edit</button>` });
   U.$('#editBtn').onclick = () => go(`plant/${id}/edit`);
 

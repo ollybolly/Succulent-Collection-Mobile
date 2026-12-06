@@ -262,3 +262,11 @@ code { overflow-wrap: anywhere; font-size: 13px; background: var(--surface-2); p
 @media (prefers-reduced-motion: reduce) { .sheet, .sheet-backdrop { animation: none; } .toast { transition: none; } }
 @media (min-width: 700px) { .row { grid-template-columns: 72px 1fr auto; } .thumb { width: 72px; height: 72px; } }
 .card .btn.secondary { background: var(--bg); border: 1px solid var(--line); }
+
+/* A-Z index beside the plant list */
+.az { position: fixed; right: max(0px, calc(50vw - 392px)); top: calc(var(--safe-top) + 72px); bottom: calc(var(--tabbar-h) + var(--safe-bottom) + 92px); width: 24px; display: flex; flex-direction: column; justify-content: space-between; align-items: center; z-index: 12; touch-action: none; user-select: none; -webkit-user-select: none; cursor: pointer; }
+.az span { font-size: 11px; font-weight: 700; line-height: 1; color: var(--brand); padding: 1px 6px; }
+.az span.off { color: var(--line); }
+main.has-index .list { padding-right: 18px; }
+.az-bubble { position: fixed; left: 50%; top: 42%; transform: translate(-50%, -50%); width: 76px; height: 76px; border-radius: 18px; background: var(--brand); color: var(--brand-ink); font-size: 40px; font-weight: 700; display: grid; place-items: center; z-index: 30; opacity: 0; pointer-events: none; transition: opacity .2s; }
+.az-bubble.show { opacity: .94; }
