@@ -1,5 +1,9 @@
 # Succulent Collection (phone app)
 
+![The app in use: plant list, photo grid and a plant's flowering history](docs/images/hero.jpg)
+
+**Open the app:** https://ollybolly.github.io/Succulent-Collection-Mobile/
+
 A phone companion to the [Cactus & Succulent Collection Tracker](https://github.com/ollybolly/Succulent-Collection-Manager) desktop app. Record plants, photos, measurements, flowering, soil mixes and seed batches in the greenhouse, and keep everything in your own Dropbox.
 
 **New here? Read the [How to use guide](docs/HOW-TO-USE.md)**, with screenshots and step-by-step instructions.
