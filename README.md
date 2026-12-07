@@ -15,6 +15,7 @@ It's a web app, so there's nothing to install from the App Store. You open a web
 - **Plants:** searchable list with photos, grouped by genus, filtered by status (active, archived, deceased, gifted). An A–Z strip down the side jumps to a genus, and going back to the list returns to the plant you last opened.
 - **Plant page:** large photo, key details, a growth chart, and one history list of photos, measurements, events, flowering and soil mixes. Quick buttons for the things you record most.
 - **Seed batches:** stages (sown, first germination, enclosure opened and removed), seedling counts with photos, treatments and pathogen notes, a survival chart, and "Graduate" to turn a seedling into a plant linked to its batch.
+- **Collection:** a sunburst of your collection by family and genus. Tap to zoom in, and tap a genus to see its plants.
 - **Photos:** every photo in one grid, plus a list of active plants that still need a photo.
 - **Dropbox sync:** each person signs in to their own Dropbox. Records and photos sync between your phone and computer.
 - **Import:** brings in a collection from the desktop app, so nothing needs re-entering.

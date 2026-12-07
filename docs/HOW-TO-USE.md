@@ -97,11 +97,12 @@ The app should also work on Android phones, but it hasn't been tested on one yet
 
 ## 3. Finding your way around
 
-The tabs along the bottom take you to the four parts of the app.
+The tabs along the bottom take you to the five parts of the app.
 
 | Tab | What it's for |
 | --- | --- |
 | **Plants** | Your collection, grouped by genus |
+| **Collection** | A picture of the whole collection by family and genus |
 | **Seeds** | Seed batches, from sowing to graduation |
 | **Photos** | Every photo in one grid |
 | **Settings** | Dropbox, importing and backups |
@@ -126,6 +127,20 @@ Most pages share the same pattern:
 - Tap a plant to open its page.
 
 The app remembers your search, filter and sort the next time you open it.
+
+### Seeing the whole collection
+
+The **Collection** tab shows your collection as a sunburst. Families make the inner ring and genera the outer ring, and each slice is sized by the number of plants. It's also a quick way to find plants without scrolling.
+
+- Tap a **family** to zoom in. The inner ring then shows its genera and the outer ring their species.
+- Tap a **genus** or **species** to open the plant list showing only those plants. Tap **Show all plants** to go back to the full list.
+- Tap the **centre** to zoom back out.
+- The list under the chart has the same families and genera, which is easier for small groups with thin slices.
+- **Active plants** and **All plants** at the top choose whether archived, deceased and gifted plants are included.
+
+The chart starts at family, so plants without a family set are grouped under **Family not set**.
+
+![Collection tab: the whole collection, zoomed in to a family, and the plants in a genus (sample plants)](images/collection.png)
 
 ### A plant's page
 
