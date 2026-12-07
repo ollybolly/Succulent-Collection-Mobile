@@ -3,6 +3,7 @@ import * as S from './store.js';
 import * as U from './ui.js';
 import { go, top } from './nav.js';
 import { syncSoon } from './sync.js';
+import * as G from './geo.js';
 
 const { esc, icon, field, input, dateInput, numInput, textarea, select, suggest, datalist, fmtDate } = U;
 
@@ -21,8 +22,8 @@ const keepState = () => { try { localStorage.setItem('plantList', JSON.stringify
 
 // Set from the Collection view: show only one genus (and optionally one species).
 let taxon = null;
-export function showTaxon({ genus, species, status }) {
-  taxon = { genus, species };
+export function showTaxon({ genus, species, status, label, ids }) {
+  taxon = ids ? { label, ids: new Set(ids) } : { genus, species };
   listState.q = '';
   if (status) listState.status = status;
   keepState();
@@ -31,6 +32,7 @@ export function showTaxon({ genus, species, status }) {
 const sameName = (a, b) => (a || '').trim().toLowerCase() === (b || '').trim().toLowerCase();
 
 export async function listView(main) {
+  sessionStorage.removeItem('plantBack');
   top({ title: 'Plants', tab: 'plants', back: taxon ? 'collection' : null });
   const plants = await S.all('plant');
   const photos = await S.all('photo');
@@ -46,7 +48,7 @@ export async function listView(main) {
   main.innerHTML = `
     <div class="searchbar"><label class="search">${icon('search')}<input id="q" type="search" placeholder="Search genus, species, notes…" value="${esc(listState.q)}" autocomplete="off"></label></div>
     <div class="chips" id="statusChips">${['active', 'all', ...STATUSES.slice(1)].map(s => `<button class="chip${listState.status === s ? ' on' : ''}" data-s="${s}">${cap(s)}</button>`).join('')}</div>
-    ${taxon ? `<div class="filterbar"><span>Showing <em class="sp">${esc([taxon.genus, taxon.species === undefined ? '' : (taxon.species || 'sp.')].filter(Boolean).join(' '))}</em></span><button class="text-btn" id="clearTaxon">Show all plants</button></div>` : ''}
+    ${taxon ? `<div class="filterbar"><span>Showing ${taxon.ids ? esc(taxon.label) : `<em class="sp">${esc([taxon.genus, taxon.species === undefined ? '' : (taxon.species || 'sp.')].filter(Boolean).join(' '))}</em>`}</span><button class="text-btn" id="clearTaxon">Show all plants</button></div>` : ''}
     <div class="summary" id="sum"></div>
     <div id="rows"></div>
     <nav class="az" id="azIndex" aria-label="Jump to genus by letter" hidden></nav>
@@ -56,7 +58,8 @@ export async function listView(main) {
   const draw = () => {
     const q = listState.q.toLowerCase();
     let rows = plants.filter(p => listState.status === 'all' || (p.status || 'active') === listState.status);
-    if (taxon) rows = rows.filter(p => sameName(p.genus, taxon.genus) && (taxon.species === undefined || sameName(p.species, taxon.species)));
+    if (taxon?.ids) rows = rows.filter(p => taxon.ids.has(p.id));
+    else if (taxon) rows = rows.filter(p => sameName(p.genus, taxon.genus) && (taxon.species === undefined || sameName(p.species, taxon.species)));
     if (q) rows = rows.filter(p => [p.genus, p.species, p.cultivar, p.commonName, p.family, p.notes, p.supplier, p.originGeo].some(v => v && String(v).toLowerCase().includes(q)));
     const byName = (a, b) => U.plainName(a).localeCompare(U.plainName(b));
     if (listState.sort === 'recent') rows.sort((a, b) => (lastActivity.get(b.id) || b.updatedAt || '').localeCompare(lastActivity.get(a.id) || a.updatedAt || '') || byName(a, b));
@@ -164,12 +167,22 @@ export async function listView(main) {
   };
 }
 
+// How the origin text was placed on the Collection map, shown under it on the plant page.
+function originNote(text) {
+  if (!G.loaded()) return '';
+  const m = G.match(text);
+  if (m.status === 'ok') return G.norm(m.label) === G.norm(text) ? '' : `<div class="small">On the map as ${esc(m.label)}</div>`;
+  if (m.status === 'unmatched') return '<div class="small">Not found on the map</div>';
+  return '';
+}
+
 // ---------- Plant page ----------
 export async function plantView(main, id) {
   const p = await S.get(id);
   if (!p) { main.innerHTML = `<div class="empty"><h2>Plant not found</h2><p>It may have been deleted on another device.</p></div>`; top({ title: 'Plant', back: 'plants', tab: 'plants' }); return; }
   sessionStorage.setItem('lastPlant', id);
-  top({ title: U.plainName(p), back: 'plants', tab: 'plants', action: `<button class="text-btn strong" id="editBtn">Edit</button>` });
+  if (p.originGeo) await G.load().catch(() => null);
+  top({ title: U.plainName(p), back: sessionStorage.getItem('plantBack') || 'plants', tab: 'plants', action: `<button class="text-btn strong" id="editBtn">Edit</button>` });
   U.$('#editBtn').onclick = () => go(`plant/${id}/edit`);
 
   const photos = (await S.children('photo', 'plantId', id)).sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.createdAt || '').localeCompare(a.createdAt || ''));
@@ -187,7 +200,7 @@ export async function plantView(main, id) {
     ['Source', [cap(p.source), p.supplier].filter(Boolean).map(esc).join(' · ') || null, true],
     ['Status', p.status && p.status !== 'active' ? cap(p.status) : null],
     ['Dormancy', p.dormancy && p.dormancy !== 'none' ? `${cap(p.dormancy)} dormant` : null],
-    ['Origin', p.originGeo],
+    ['Origin', p.originGeo ? esc(p.originGeo) + originNote(p.originGeo) : null, true],
     ['Native substrate', p.originSoil],
     ['Latest size', latest ? [latest.heightMm != null ? `H ${latest.heightMm} mm` : '', latest.widthMm != null ? `W ${latest.widthMm} mm` : '', latest.offsets != null ? `${latest.offsets} offsets` : ''].filter(Boolean).join(' · ') + ` <span class="small">${fmtDate(latest.date)}</span>` : null, true],
     ['Toxicity / properties', p.toxicity],
@@ -435,7 +448,7 @@ export async function plantForm(main, id, prefill = null) {
       <div class="two">${field('Status', select('status', STATUSES.map(s => [s, cap(s)]), p.status))}${field('Dormancy', select('dormancy', DORMANCY, p.dormancy))}</div>
     </fieldset>
     <fieldset><legend>Origin and ecology</legend>
-      ${field('Geographic origin', suggest('originGeo', p.originGeo, 'dlOrigin'))}
+      ${field('Geographic origin', suggest('originGeo', p.originGeo, 'dlOrigin'), 'A country, or a state, province or region and its country, such as "Oaxaca, Mexico" or "Namaqualand, South Africa". Used for the Collection map.')}
       ${field('Native substrate or geology', suggest('originSoil', p.originSoil, 'dlSoil'))}
       ${field('Llifle page', input('llifleUrl', p.llifleUrl, 'type="url" inputmode="url" placeholder="https://www.llifle.com/…"'))}
       ${field('Toxicity and notable properties', input('toxicity', p.toxicity))}

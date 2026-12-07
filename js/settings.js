@@ -7,7 +7,7 @@ import { sync, writeTables, tablesAsCsv } from './sync.js';
 import { readDesktopDb, importDesktop } from './import.js';
 import { APP_NAME } from './config.js';
 
-export const VERSION = '1.1.0';
+export const VERSION = '1.2.0';
 const { esc, icon } = U;
 const pl = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
@@ -68,6 +68,7 @@ export async function settingsView(main) {
     <section class="card"><h3>About</h3>
       <p>Succulent Collection ${VERSION}. A phone companion to the Cactus &amp; Succulent Collection Tracker. Your data stays on your devices and in your own Dropbox.</p>
       <p class="small">On iPhone, open this page in Safari, tap Share, then Add to Home Screen.</p>
+      <p class="small">Map data from <a href="https://www.naturalearthdata.com/" target="_blank" rel="noopener">Natural Earth</a> (public domain).</p>
       <button class="text-btn" id="wipe" style="color:var(--warn)">Remove all data from this device</button>
     </section>`;
 

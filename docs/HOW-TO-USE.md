@@ -102,7 +102,7 @@ The tabs along the bottom take you to the five parts of the app.
 | Tab | What it's for |
 | --- | --- |
 | **Plants** | Your collection, grouped by genus |
-| **Collection** | A picture of the whole collection by family and genus |
+| **Collection** | A picture of the whole collection by family and genus, and a map of where your plants come from |
 | **Seeds** | Seed batches, from sowing to graduation |
 | **Photos** | Every photo in one grid |
 | **Settings** | Dropbox, importing and backups |
@@ -130,7 +130,11 @@ The app remembers your search, filter and sort the next time you open it.
 
 ### Seeing the whole collection
 
-The **Collection** tab shows your collection as a sunburst. Families make the inner ring and genera the outer ring, and each slice is sized by the number of plants. It's also a quick way to find plants without scrolling.
+The **Collection** tab has two views, **Sunburst** and **Map**, chosen with the switch at the top.
+
+#### Sunburst
+
+The sunburst shows your collection by family and genus. Families make the inner ring and genera the outer ring, and each slice is sized by the number of plants. It's also a quick way to find plants without scrolling.
 
 - Tap a **family** to zoom in. The inner ring then shows its genera and the outer ring their species.
 - Tap a **genus** or **species** to open the plant list showing only those plants. Tap **Show all plants** to go back to the full list.
@@ -141,6 +145,27 @@ The **Collection** tab shows your collection as a sunburst. Families make the in
 The chart starts at family, so plants without a family set are grouped under **Family not set**.
 
 ![Collection tab: the whole collection, zoomed in to a family, and the plants in a genus (sample plants)](images/collection.png)
+
+#### Map
+
+The map puts a point on each place your plants come from, using each plant's **Geographic origin**. Each point is a small pie coloured by family, using the same colours as the sunburst, and the number in it is the number of plants.
+
+- Drag to move the map. Pinch, or use **+** and **−**, to zoom.
+- The buttons above the map jump to **My plants** (all your points), the **World**, or the main succulent regions.
+- Tap a point to list its plants underneath. Tap a plant to open it, and the back arrow brings you back to the map.
+- The **Places** list under the map has every place, which is easier when points overlap.
+
+Write the origin as a country, or a state, province or region and its country, such as *Oaxaca, Mexico*, *Namaqualand, South Africa* or *southern Madagascar*. The app knows countries, states and provinces, deserts and other named regions, and the main succulent areas such as the Richtersveld, Knersvlakte and Little Karoo. Words like *northern* or *south-western* move the point within the place. Towns work too when the country is included, such as *Springbok, South Africa*.
+
+Points sit in the middle of the place named, so they show the region a plant comes from, not an exact locality. A plant's page shows how its origin was read, for example "On the map as Namaqualand, South Africa".
+
+Plants that aren't on the map are listed at the bottom:
+
+- **Origin not set.** Tap to see these plants, then open each one and tap **Edit** to add its origin.
+- **Garden origin or unknown.** Origins such as *cultivated*, *hybrid* or *unknown*.
+- **Origin not recognised.** Each plant is listed with the origin it has. Adding the country usually fixes it.
+
+![Collection map zoomed to southern Africa, with one place selected and its plants listed (sample plants)](images/map.png)
 
 ### A plant's page
 

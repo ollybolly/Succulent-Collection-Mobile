@@ -5,12 +5,13 @@ import * as S from './store.js';
 import * as U from './ui.js';
 import { go, top } from './nav.js';
 import { showTaxon } from './plants.js';
+import { mapView } from './collection-map.js';
 
 const { esc } = U;
 const NO_FAMILY = 'Family not set';
 const HUES = ['#2e7d5b', '#c2185b', '#d9822b', '#3f6fb5', '#8e5bb5', '#5c8d2e', '#b5543f', '#24918f', '#9c7a2f', '#6a6a94', '#c0507a', '#4f8a6e'];
 
-const state = { focus: null, status: 'active' };
+const state = { focus: null, status: 'active', mode: 'sunburst', view: null, sel: null };
 
 // Lighten a hex colour by mixing with white (t = 0..1).
 function tint(hex, t) {
@@ -20,7 +21,7 @@ function tint(hex, t) {
   return `rgb(${r},${g},${b})`;
 }
 
-function build(plants) {
+export function build(plants) {
   const fams = new Map();
   for (const p of plants) {
     const f = (p.family || '').trim() || NO_FAMILY;
@@ -73,6 +74,7 @@ function label(cx, cy, r0, r1, a0, a1, text) {
   return `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" transform="rotate(${rot.toFixed(1)} ${x.toFixed(1)} ${y.toFixed(1)})" class="sb-label" text-anchor="middle" dominant-baseline="central">${esc(t)}</text>`;
 }
 
+export { state };
 export async function collectionView(main) {
   top({ title: 'Collection', tab: 'collection' });
   const all = await S.all('plant');
@@ -81,18 +83,29 @@ export async function collectionView(main) {
   if (state.focus && !families.find(f => f.name === state.focus)) state.focus = null;
   const nGenera = families.reduce((t, f) => t + f.genera.length, 0);
 
+  const root = main;
   main.innerHTML = `
+    <div class="seg" id="cMode" role="tablist">${[['sunburst', 'Sunburst'], ['map', 'Map']].map(([k, l]) => `<button role="tab" aria-selected="${state.mode === k}" class="${state.mode === k ? 'on' : ''}" data-m="${k}">${l}</button>`).join('')}</div>
     <div class="chips" id="cChips">${[['active', 'Active plants'], ['all', 'All plants']].map(([k, l]) => `<button class="chip${state.status === k ? ' on' : ''}" data-s="${k}">${l}</button>`).join('')}</div>
+    <div id="cBody"></div>`;
+  U.$('#cChips', main).onclick = e => {
+    const b = e.target.closest('[data-s]'); if (!b) return;
+    state.status = b.dataset.s; collectionView(root);
+  };
+  U.$('#cMode', main).onclick = e => {
+    const b = e.target.closest('[data-m]'); if (!b || b.dataset.m === state.mode) return;
+    state.mode = b.dataset.m; collectionView(root);
+  };
+  const body = U.$('#cBody', main);
+  if (state.mode === 'map') return mapView(body, plants, families);
+
+  body.innerHTML = `
     <div class="summary">${families.length} ${families.length === 1 ? 'family' : 'families'} · ${nGenera} ${nGenera === 1 ? 'genus' : 'genera'} · ${plants.length} plant${plants.length === 1 ? '' : 's'}</div>
     ${plants.length ? `<div class="sb-wrap"><svg id="sb" class="sb" role="img" aria-label="Collection by family and genus"></svg></div>
       <p class="small sb-hint" id="sbHint"></p>
       <div id="sbList"></div>` : `<div class="empty">${U.icon('cactus')}<h2>No plants yet</h2><p>Add plants or import your collection to see it here.</p></div>`}`;
-
-  U.$('#cChips', main).onclick = e => {
-    const b = e.target.closest('[data-s]'); if (!b) return;
-    state.status = b.dataset.s; collectionView(main);
-  };
   if (!plants.length) return;
+  main = body;
 
   const svg = U.$('#sb', main);
   let ro = null;

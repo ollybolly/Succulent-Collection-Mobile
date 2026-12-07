@@ -15,12 +15,12 @@ It's a web app, so there's nothing to install from the App Store. You open a web
 - **Plants:** searchable list with photos, grouped by genus, filtered by status (active, archived, deceased, gifted). An A–Z strip down the side jumps to a genus, and going back to the list returns to the plant you last opened.
 - **Plant page:** large photo, key details, a growth chart, and one history list of photos, measurements, events, flowering and soil mixes. Quick buttons for the things you record most.
 - **Seed batches:** stages (sown, first germination, enclosure opened and removed), seedling counts with photos, treatments and pathogen notes, a survival chart, and "Graduate" to turn a seedling into a plant linked to its batch.
-- **Collection:** a sunburst of your collection by family and genus. Tap to zoom in, and tap a genus to see its plants.
+- **Collection:** a sunburst of your collection by family and genus, and a world map of where your plants come from, read from each plant's origin. Tap to zoom in, and tap a genus or a place to see its plants.
 - **Photos:** every photo in one grid, plus a list of active plants that still need a photo.
 - **Dropbox sync:** each person signs in to their own Dropbox. Records and photos sync between your phone and computer.
 - **Import:** brings in a collection from the desktop app, so nothing needs re-entering.
 
-<p align="center"><img src="docs/images/collection.png" alt="The Collection tab: a sunburst of families and genera, with a list of families underneath" width="300"></p>
+<p align="center"><img src="docs/images/collection.png" alt="The Collection tab: a sunburst of families and genera, with a list of families underneath" width="300"> <img src="docs/images/map.png" alt="The Collection map zoomed to southern Africa, with one place selected" width="230"></p>
 
 ## Getting started
 
@@ -101,6 +101,9 @@ js/sync.js            Dropbox sync and CSV tables
 js/dropbox.js         Dropbox sign-in (PKCE) and API calls
 js/import.js          reads the desktop app's SQLite database
 js/images.js          photo resizing
+js/geo.js             reads a plant's origin and finds it on the map
+js/collection-map.js  the Collection map
+data/geo.json         map outlines and place names from Natural Earth (public domain); rebuild with tools/make_geo.py
 sw.js                 offline support
 vendor/               sql.js (MIT licence), used only for the import
 docs/                 how-to-use guide and its images

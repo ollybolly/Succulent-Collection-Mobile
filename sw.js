@@ -1,9 +1,10 @@
 // Lets the app open without a connection. Dropbox requests are never cached.
-const CACHE = 'succulents-v1.1.0';
+const CACHE = 'succulents-v1.2.0';
 const SHELL = [
   './', 'index.html', 'css/app.css', 'manifest.webmanifest',
   'js/app.js', 'js/store.js', 'js/ui.js', 'js/nav.js', 'js/images.js', 'js/sync.js', 'js/dropbox.js',
-  'js/config.js', 'js/plants.js', 'js/sowings.js', 'js/gallery.js', 'js/collection.js', 'js/settings.js', 'js/import.js',
+  'js/config.js', 'js/plants.js', 'js/sowings.js', 'js/gallery.js', 'js/collection.js', 'js/collection-map.js', 'js/geo.js', 'js/settings.js', 'js/import.js',
+  'data/geo.json',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png',
 ];
 
