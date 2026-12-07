@@ -348,3 +348,18 @@ export function lineChart(series, { unit = '', marks = [] } = {}) {
   return `<div class="chart"><div class="legend">${series.filter(s => s.points.length).map(s => `<span><i style="background:${s.colour}"></i>${esc(s.name)}${unit ? ` (${esc(unit)})` : ''}</span>`).join('')}${marks.length ? '<span>dashed lines: events</span>' : ''}</div>
     <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Chart">${grid}${mk}${lines}${xl}</svg></div>`;
 }
+
+// ---------- Measure app shortcut (iPhone and iPad) ----------
+// Web apps can't open Apple's Measure app directly, but they can run a Shortcut that opens it.
+export const isAppleTouch = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+export function measureShortcut() {
+  let on = false, name = 'Open Measure';
+  try { on = localStorage.getItem('measureOn') === '1'; name = localStorage.getItem('measureName') || name; } catch {}
+  return { on: on && isAppleTouch(), name, url: 'shortcuts://run-shortcut?name=' + encodeURIComponent(name) };
+}
+export function setMeasureShortcut({ on, name }) {
+  try {
+    if (on !== undefined) localStorage.setItem('measureOn', on ? '1' : '0');
+    if (name !== undefined) localStorage.setItem('measureName', name.trim() || 'Open Measure');
+  } catch {}
+}

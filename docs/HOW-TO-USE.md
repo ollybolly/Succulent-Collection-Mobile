@@ -193,6 +193,18 @@ When you add a photo, you can change its date and add a caption before saving.
 
 ![Measurement, flowering and soil mix forms](images/entry-forms.png)
 
+#### Opening the Measure app (iPhone and iPad)
+
+The measurement form can have a button that opens Apple's **Measure** app. Web apps can't open it directly, so the button runs a Shortcut that does. Set it up once on each iPhone or iPad:
+
+1. Open the **Shortcuts** app and tap **+**.
+2. Tap **Search Actions** (or **Add Action**), find **Open App** and add it.
+3. Tap **App** in the action and choose **Measure**.
+4. Tap the name at the top, choose **Rename** and call it **Open Measure**. Tap **Done**.
+5. In this app, go to **Settings → Measure app button**, tick **Show the button when adding a measurement** and tap **Test it**.
+
+The first time, iOS asks whether to open Shortcuts. After measuring, switch back to this app. Anything you typed in the form is still there. Measure shows centimetres by default, so multiply by 10 for millimetres.
+
 ### History and growth
 
 The **Growth** chart appears once a plant has two or more measurements. It plots height and width over time, and dashed lines mark repotting.

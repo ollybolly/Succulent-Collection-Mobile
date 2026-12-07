@@ -7,7 +7,7 @@ import { sync, writeTables, tablesAsCsv } from './sync.js';
 import { readDesktopDb, importDesktop } from './import.js';
 import { APP_NAME } from './config.js';
 
-export const VERSION = '1.2.0';
+export const VERSION = '1.2.1';
 const { esc, icon } = U;
 const pl = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
@@ -59,6 +59,21 @@ export async function settingsView(main) {
       </form>
     </section>
 
+    ${U.isAppleTouch() ? (() => { const ms = U.measureShortcut(); return `<section class="card"><h3>Measure app button</h3>
+      <p>Add a button to the measurement form that opens the iPhone's Measure app. It works through a Shortcut, which you set up once on each iPhone or iPad:</p>
+      <ol class="steps">
+        <li>Open the <strong>Shortcuts</strong> app and tap <strong>+</strong>.</li>
+        <li>Tap <strong>Search Actions</strong> (or <strong>Add Action</strong>), find <strong>Open App</strong> and add it.</li>
+        <li>Tap <strong>App</strong> in the action and choose <strong>Measure</strong>.</li>
+        <li>Tap the name at the top, choose <strong>Rename</strong> and call it <strong>${esc(ms.name)}</strong>. Tap <strong>Done</strong>.</li>
+      </ol>
+      <form class="form" id="msForm">
+        <label class="check"><input type="checkbox" name="on" ${ms.on ? 'checked' : ''}> Show the button when adding a measurement</label>
+        ${U.field('Shortcut name', `<input name="name" value="${esc(ms.name)}" autocapitalize="words">`, 'Must match the Shortcut\'s name exactly')}
+        <div class="btn-row"><a class="btn secondary" id="msTest" href="${esc(ms.url)}">${U.icon('ruler')}Test it</a></div>
+      </form>
+    </section>`; })() : ''}
+
     <section class="card"><h3>Backup</h3>
       <p id="bkInfo">${pl(counts.plant, 'plant', 'plants')}, ${pl(counts.sowing, 'seed batch', 'seed batches')} and ${pl(counts.photo, 'photo', 'photos')} on this device${est ? `, using about ${(est.usage / 1048576).toFixed(0)} MB` : ''}.</p>
       <div class="btn-row"><button class="btn secondary" id="dlJson">Download records (JSON)</button><button class="btn secondary" id="dlCsv">Download plant list (CSV)</button></div>
@@ -73,6 +88,17 @@ export async function settingsView(main) {
     </section>`;
 
   const refresh = () => settingsView(main);
+
+  const msForm = U.$('#msForm', main);
+  if (msForm) {
+    const upd = () => {
+      U.setMeasureShortcut({ on: msForm.elements.on.checked, name: msForm.elements.name.value });
+      U.$('#msTest', main).href = U.measureShortcut().url;
+    };
+    msForm.addEventListener('change', upd);
+    msForm.elements.name.addEventListener('input', upd);
+    msForm.addEventListener('submit', e => e.preventDefault());
+  }
 
   U.$('#keyForm', main)?.addEventListener('submit', async e => {
     e.preventDefault();

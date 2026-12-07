@@ -309,3 +309,8 @@ main.has-index .list { padding-right: 18px; }
 .map-zoom { position: absolute; right: 8px; bottom: 8px; display: grid; gap: 6px; }
 .map-zoom button { width: 38px; height: 38px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); font-size: 22px; line-height: 1; cursor: pointer; box-shadow: 0 1px 3px rgb(0 0 0 / .15); }
 .sb-dot.inline { display: inline-block; width: 10px; height: 10px; margin-right: 4px; vertical-align: -1px; }
+
+/* Measure app button */
+.steps { margin: 6px 0 12px; padding-left: 22px; }
+.steps li { margin: 4px 0; }
+.measure-btn { width: 100%; justify-content: center; text-decoration: none; }

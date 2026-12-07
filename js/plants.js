@@ -327,12 +327,14 @@ async function saveEntry(rec, vals, after) {
 
 export function measureSheet(plantId, rec, after) {
   const r = rec || { type: 'measurement', plantId, date: S.today() };
+  const ms = U.measureShortcut();
   U.openSheet({
     title: rec ? 'Edit measurement' : 'Measurement',
-    body: `<form class="form">${field('Date', dateInput('date', r.date))}
+    body: `<form class="form">${ms.on ? `<a class="btn secondary measure-btn" href="${esc(ms.url)}">${icon('ruler')}Open the Measure app</a>
+      <p class="small">Switch back to this app when you've measured. Anything you've typed here stays.</p>` : ''}${field('Date', dateInput('date', r.date))}
       <div class="three">${field('Height (mm)', numInput('heightMm', r.heightMm))}${field('Width (mm)', numInput('widthMm', r.widthMm))}${field('Offsets', numInput('offsets', r.offsets, '1'), 'heads or pads')}</div>
       ${field('Notes', textarea('notes', r.notes, 2))}</form>${delBtn(rec)}`,
-    onOpen: root => { wireDelete(root, r, after); if (!rec) U.$('[name=heightMm]', root).focus({ preventScroll: true }); },
+    onOpen: root => { wireDelete(root, r, after); if (!rec && !ms.on) U.$('[name=heightMm]', root).focus({ preventScroll: true }); },
     async onSave(form) {
       const v = U.readForm(form);
       if (v.heightMm == null && v.widthMm == null && v.offsets == null) { U.toast('Enter at least one measurement'); return false; }
