@@ -20,6 +20,8 @@ It's a web app, so there's nothing to install from the App Store. You open a web
 - **Dropbox sync:** each person signs in to their own Dropbox. Records and photos sync between your phone and computer.
 - **Import:** brings in a collection from the desktop app, so nothing needs re-entering.
 
+<p align="center"><img src="docs/images/collection.png" alt="The Collection tab: a sunburst of families and genera, with a list of families underneath" width="300"></p>
+
 ## Getting started
 
 1. Open **https://ollybolly.github.io/Succulent-Collection-Mobile/** on your phone or computer.
