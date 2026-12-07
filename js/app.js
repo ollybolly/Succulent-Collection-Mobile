@@ -5,6 +5,7 @@ import * as D from './dropbox.js';
 import * as P from './plants.js';
 import * as W from './sowings.js';
 import { galleryView } from './gallery.js';
+import { collectionView } from './collection.js';
 import { settingsView } from './settings.js';
 import { sync, syncSoon, onStatus } from './sync.js';
 import { go } from './nav.js';
@@ -36,6 +37,7 @@ async function route() {
     else if (a === 'sowing' && b) await W.sowingView(main, b);
     else if (a === 'new-sowing') await W.sowingForm(main, null);
     else if (a === 'gallery') await galleryView(main);
+    else if (a === 'collection') await collectionView(main);
     else if (a === 'settings') await settingsView(main);
     else return go('plants', true);
   } catch (e) {

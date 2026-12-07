@@ -61,7 +61,7 @@ main { padding: 12px 14px calc(var(--tabbar-h) + var(--safe-bottom) + 28px); max
 /* Tab bar */
 .tabbar {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
-  display: grid; grid-template-columns: repeat(4, 1fr);
+  display: grid; grid-template-columns: repeat(5, 1fr);
   padding: 4px 6px calc(var(--safe-bottom) + 4px);
   background: color-mix(in srgb, var(--bg) 90%, transparent);
   backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
@@ -270,3 +270,22 @@ code { overflow-wrap: anywhere; font-size: 13px; background: var(--surface-2); p
 main.has-index .list { padding-right: 18px; }
 .az-bubble { position: fixed; left: 50%; top: 42%; transform: translate(-50%, -50%); width: 76px; height: 76px; border-radius: 18px; background: var(--brand); color: var(--brand-ink); font-size: 40px; font-weight: 700; display: grid; place-items: center; z-index: 30; opacity: 0; pointer-events: none; transition: opacity .2s; }
 .az-bubble.show { opacity: .94; }
+
+/* Collection sunburst */
+.sb-wrap { display: flex; justify-content: center; margin: 4px 0 2px; }
+.sb { width: 100%; max-width: 460px; display: block; stroke: none; }
+.sb text { stroke: none; }
+.sb-slice { stroke: var(--bg); stroke-width: 1.5; cursor: pointer; transition: opacity .15s; }
+.sb-slice:active { opacity: .7; }
+.sb-label { font-size: 11px; font-weight: 600; fill: #fff; paint-order: stroke; stroke: rgb(0 0 0 / .35); stroke-width: 2.4px; pointer-events: none; }
+.sb-centre { fill: var(--surface); stroke: var(--line); }
+.sb-big { font-size: 28px; font-weight: 700; fill: var(--ink); }
+.sb-fam { font-size: 14px; font-weight: 700; fill: var(--ink); }
+.sb-small { font-size: 12px; fill: var(--muted); }
+.sb-link { fill: var(--brand); font-weight: 600; }
+.sb-back { cursor: pointer; }
+.sb-hint { text-align: center; margin: 2px 0 6px; }
+.sb-row { width: 100%; border: 0; background: none; text-align: left; font: inherit; color: inherit; cursor: pointer; grid-template-columns: 22px 1fr auto; }
+.sb-dot { width: 16px; height: 16px; border-radius: 50%; justify-self: center; }
+.filterbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; background: var(--surface); border-radius: 12px; padding: 4px 6px 4px 12px; margin-bottom: 8px; font-size: 15px; }
+.filterbar .text-btn { font-size: 14px; }

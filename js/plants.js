@@ -19,8 +19,19 @@ const listState = (() => {
 })();
 const keepState = () => { try { localStorage.setItem('plantList', JSON.stringify(listState)); } catch { /* ignore */ } };
 
+// Set from the Collection view: show only one genus (and optionally one species).
+let taxon = null;
+export function showTaxon({ genus, species, status }) {
+  taxon = { genus, species };
+  listState.q = '';
+  if (status) listState.status = status;
+  keepState();
+  sessionStorage.removeItem('lastPlant');
+}
+const sameName = (a, b) => (a || '').trim().toLowerCase() === (b || '').trim().toLowerCase();
+
 export async function listView(main) {
-  top({ title: 'Plants', tab: 'plants' });
+  top({ title: 'Plants', tab: 'plants', back: taxon ? 'collection' : null });
   const plants = await S.all('plant');
   const photos = await S.all('photo');
   const lastActivity = new Map();
@@ -35,6 +46,7 @@ export async function listView(main) {
   main.innerHTML = `
     <div class="searchbar"><label class="search">${icon('search')}<input id="q" type="search" placeholder="Search genus, species, notes…" value="${esc(listState.q)}" autocomplete="off"></label></div>
     <div class="chips" id="statusChips">${['active', 'all', ...STATUSES.slice(1)].map(s => `<button class="chip${listState.status === s ? ' on' : ''}" data-s="${s}">${cap(s)}</button>`).join('')}</div>
+    ${taxon ? `<div class="filterbar"><span>Showing <em class="sp">${esc([taxon.genus, taxon.species === undefined ? '' : (taxon.species || 'sp.')].filter(Boolean).join(' '))}</em></span><button class="text-btn" id="clearTaxon">Show all plants</button></div>` : ''}
     <div class="summary" id="sum"></div>
     <div id="rows"></div>
     <nav class="az" id="azIndex" aria-label="Jump to genus by letter" hidden></nav>
@@ -44,6 +56,7 @@ export async function listView(main) {
   const draw = () => {
     const q = listState.q.toLowerCase();
     let rows = plants.filter(p => listState.status === 'all' || (p.status || 'active') === listState.status);
+    if (taxon) rows = rows.filter(p => sameName(p.genus, taxon.genus) && (taxon.species === undefined || sameName(p.species, taxon.species)));
     if (q) rows = rows.filter(p => [p.genus, p.species, p.cultivar, p.commonName, p.family, p.notes, p.supplier, p.originGeo].some(v => v && String(v).toLowerCase().includes(q)));
     const byName = (a, b) => U.plainName(a).localeCompare(U.plainName(b));
     if (listState.sort === 'recent') rows.sort((a, b) => (lastActivity.get(b.id) || b.updatedAt || '').localeCompare(lastActivity.get(a.id) || a.updatedAt || '') || byName(a, b));
@@ -139,6 +152,8 @@ export async function listView(main) {
     if (e.target.id === 'sortBtn') { listState.sort = listState.sort === 'name' ? 'recent' : 'name'; keepState(); draw(); }
   };
   U.$('#add', main).onclick = () => go('new-plant');
+  const clear = U.$('#clearTaxon', main);
+  if (clear) clear.onclick = () => { taxon = null; listView(main); };
 
   // Come back to the plant you last opened, centred on screen.
   return keepY => {
