@@ -27,7 +27,8 @@ export async function load() {
       if (kind === 'c' && !data.countries.has(a2)) data.countries.set(a2, e);
       for (const n of [name, ...(aliases ? aliases.split('|') : [])]) {
         const k = norm(n);
-        if (!k) continue;
+        // direction words ("Southwestern", "North West") describe part of a place, not a place
+        if (!k || (kind !== 'c' && DIRS[k.replace(/ /g, '')])) continue;
         if (!index.has(k)) index.set(k, []);
         const list = index.get(k);
         if (!list.includes(e)) list.push(e);
@@ -64,6 +65,80 @@ function direction(tokens, start, end, hits) {
   if (after && after.length > 2 && /^(north|south)/.test(after) && DIRS[after2] && !taken(end + 1)) return DIRS[after2];
   if (after && after.length > 2 && DIRS[after]) return DIRS[after];
   return null;
+}
+
+// Land outlines by country, decoded from the map paths on first use, to keep shifted points on land.
+const rings = new Map(), part = new Map();
+function ringsOf(a2) {
+  if (rings.has(a2)) return rings.get(a2);
+  const out = [];
+  for (const [c, d] of data.land) {
+    if (c !== a2) continue;
+    for (const part of d.split('z')) {
+      const m = part.match(/M(-?\d+) (-?\d+)l(.*)/);
+      if (!m) continue;
+      let x = +m[1], y = +m[2];
+      const ring = [[x, y]];
+      const nums = m[3].match(/-?\d+/g) || [];
+      for (let i = 0; i + 1 < nums.length; i += 2) { x += +nums[i]; y += +nums[i + 1]; ring.push([x, y]); }
+      out.push(ring);
+    }
+  }
+  rings.set(a2, out);
+  return out;
+}
+function onLand(a2, lat, lon) {
+  const rs = ringsOf(a2);
+  if (!rs.length) return true;
+  const S = data.scale, px = lon * S, py = -lat * S;
+  let inside = false;
+  for (const r of rs) {
+    for (let i = 0, j = r.length - 1; i < r.length; j = i++) {
+      const [xi, yi] = r[i], [xj, yj] = r[j];
+      if ((yi > py) !== (yj > py) && px < (xj - xi) * (py - yi) / (yj - yi) + xi) inside = !inside;
+    }
+  }
+  return inside;
+}
+
+// Move a point towards one side of a place ("southern Madagascar"): walk from the middle
+// towards that edge of the place's box, stop at the coast, and settle 65% of the way there.
+function shift(e, d) {
+  const [w, s, east, n] = e.bb;
+  if (!d[0] && !d[1]) return [e.lat, e.lon];
+  // a country: the middle of the land in that third of it ("northern Mexico" = Sonora to Tamaulipas)
+  if (e.kind === 'c' && ringsOf(e.a2).length) {
+    const key = e.a2 + d.join(',');
+    if (part.has(key)) return part.get(key);
+    const pts = [], N = 36;
+    for (let i = 0; i <= N; i++) for (let j = 0; j <= N; j++) {
+      const lat = s + (n - s) * i / N, lon = w + (east - w) * j / N;
+      if (onLand(e.a2, lat, lon)) pts.push([lat, lon, d[0] * i + d[1] * j]);
+    }
+    let out = [e.lat, e.lon];
+    if (pts.length) {
+      const vs = pts.map(p => p[2]), lo = Math.min(...vs), hi = Math.max(...vs);
+      const sel = pts.filter(p => p[2] >= hi - (hi - lo) * (d[0] && d[1] ? 0.22 : 0.35));
+      const lat = sel.reduce((t, p) => t + p[0], 0) / sel.length, lon = sel.reduce((t, p) => t + p[1], 0) / sel.length;
+      // if the middle falls in the sea (a curved coast), use the nearest land point to it
+      out = onLand(e.a2, lat, lon) ? [lat, lon] : sel.reduce((b, p) => Math.hypot(p[0] - lat, p[1] - lon) < Math.hypot(b[0] - lat, b[1] - lon) ? p : b).slice(0, 2);
+    }
+    part.set(key, out);
+    return out;
+  }
+  const tLat = d[0] > 0 ? n : d[0] < 0 ? s : e.lat, tLon = d[1] > 0 ? east : d[1] < 0 ? w : e.lon;
+  const land = e.a2 && data.land.some(([c]) => c === e.a2);
+  let reach = 1;
+  if (land) {
+    reach = 0;
+    for (let i = 1; i <= 40; i++) {
+      const t = i / 40;
+      if (!onLand(e.a2, e.lat + (tLat - e.lat) * t, e.lon + (tLon - e.lon) * t)) break;
+      reach = t;
+    }
+  }
+  const f = reach * 0.65;
+  return [e.lat + (tLat - e.lat) * f, e.lon + (tLon - e.lon) * f];
 }
 
 // Returns { status: 'none' | 'garden' | 'unmatched' | 'ok', label, lat, lon, a2, kind }
@@ -114,9 +189,7 @@ export function match(text) {
   let { lat, lon } = e, dirWord = '';
   const d = h && e.bb && e.kind !== 't' ? direction(tokens, h.start, h.end, hits) : null;
   if (d) {
-    const [w, s, east, n] = e.bb;
-    if (d[0] > 0) lat += (n - lat) * 0.55; else if (d[0] < 0) lat -= (lat - s) * 0.55;
-    if (d[1] > 0) lon += (east - lon) * 0.55; else if (d[1] < 0) lon -= (lon - w) * 0.55;
+    [lat, lon] = shift(e, d);
     dirWord = DIR_WORD[d.join(',')];
   }
   const country = e.kind !== 'c' && e.a2 ? data.countries.get(e.a2)?.name : '';
