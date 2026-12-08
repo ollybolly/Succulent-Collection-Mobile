@@ -1,0 +1,11 @@
+flowchart TD
+    subgraph C["On a computer (optional)"]
+        c1["Open ollybolly.github.io/Succulent-Collection-Mobile<br/>in a web browser"] --> c2["Settings → Connect Dropbox"]
+    end
+    subgraph P["On an iPhone (optional)"]
+        p1["Open the same address in Safari<br/>Share → Add to Home Screen"] --> p2["Open it from the home screen<br/>Settings → Connect Dropbox"]
+    end
+    dbx[("Your Dropbox")]
+    c2 --> dbx
+    p2 --> dbx
+    dbx --> s["Every device you connect<br/>shows the same plants"]

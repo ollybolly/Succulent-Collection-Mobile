@@ -25,18 +25,7 @@ Some of the screenshots show sample plants.
 
 There are three ways to keep your collection: the app on your iPhone, the same app in a web browser on your computer, and the original R Shiny desktop app. The iPhone and the browser each keep a copy and sync through your own Dropbox, so they always show the same collection, even without reception. The Shiny app keeps its own database on your computer and doesn't sync with the other two.
 
-```mermaid
-flowchart LR
-    subgraph app["Succulent Collection app"]
-        phone["iPhone<br/>(home-screen app)"]
-        laptop["Computer<br/>(web browser)"]
-    end
-    dbx[("Your Dropbox<br/>Apps/Succulent Collection")]
-    shiny["R Shiny desktop app<br/>(own database, no sync)"]
-
-    phone <-->|sync| dbx
-    laptop <-->|sync| dbx
-```
+<p align="center"><img src="images/how-it-fits-together.png" alt="How the app fits together: the iPhone and computer versions both sync with your Dropbox. The R Shiny desktop app keeps its own database."></p>
 
 - Nothing is stored on a server run by anyone else. The app's code is on GitHub. Your phone or browser downloads a small copy of it (well under 1 MB) and keeps it, so the app runs on your device and works offline. Your data stays on your devices and in your Dropbox.
 - Each person signs in to their own Dropbox, so two people using the app never see each other's plants.
@@ -50,19 +39,7 @@ flowchart LR
 
 You can use the app on your iPhone, on your computer, or on both. You don't need both. Each one you connect to your Dropbox stays in sync with the others. Set up whichever you want once, following its part below.
 
-```mermaid
-flowchart TD
-    subgraph C["On a computer (optional)"]
-        c1["Open ollybolly.github.io/Succulent-Collection-Mobile<br/>in a web browser"] --> c2["Settings → Connect Dropbox"]
-    end
-    subgraph P["On an iPhone (optional)"]
-        p1["Open the same address in Safari<br/>Share → Add to Home Screen"] --> p2["Open it from the home screen<br/>Settings → Connect Dropbox"]
-    end
-    dbx[("Your Dropbox")]
-    c2 --> dbx
-    p2 --> dbx
-    dbx --> s["Every device you connect<br/>shows the same plants"]
-```
+<p align="center"><img src="images/setup-overview.png" alt="Setup overview: open the app on a computer, an iPhone or both, connect each to Dropbox, and every device shows the same plants."></p>
 
 ### Detailed setup
 
@@ -244,10 +221,7 @@ Tap **+** on the plant list to add a plant, or **Edit** on a plant's page to cha
 
 Each batch follows the same path from sowing to graduation:
 
-```mermaid
-flowchart LR
-    S[Sown] --> G[First germination] --> O[Enclosure opened] --> R[Enclosure removed] --> P[Graduate to a plant]
-```
+<p align="center"><img src="images/seed-batch-stages.png" alt="Seed batch stages: sown, first germination, enclosure opened, enclosure removed, graduate to a plant." width="220"></p>
 
 Record seedling counts, photos and events (treatments, pathogens, thinning) at any time along the way.
 
@@ -302,17 +276,7 @@ The app syncs when you open it, a few seconds after you make a change, and when 
 
 ### When two devices change the same thing
 
-```mermaid
-sequenceDiagram
-    participant P as iPhone
-    participant D as Dropbox
-    participant C as Computer
-    P->>D: Adds a measurement (10:00)
-    C->>D: Edits the plant's notes (10:05)
-    D-->>P: Receives the new notes
-    D-->>C: Receives the measurement
-    Note over P,C: Both devices now hold both changes
-```
+<p align="center"><img src="images/sync-two-devices.png" alt="Sync: the iPhone adds a measurement and the computer edits notes; after syncing through Dropbox both devices hold both changes."></p>
 
 Changes to different things (a new measurement on the phone, new notes on the computer) are combined. If the same item is changed on two devices, the most recent change is kept. Deletions reach every device too.
 

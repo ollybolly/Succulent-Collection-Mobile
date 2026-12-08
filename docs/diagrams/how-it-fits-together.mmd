@@ -1,0 +1,10 @@
+flowchart LR
+    subgraph app["Succulent Collection app"]
+        phone["iPhone<br/>(home-screen app)"]
+        laptop["Computer<br/>(web browser)"]
+    end
+    dbx[("Your Dropbox<br/>Apps/Succulent Collection")]
+    shiny["R Shiny desktop app<br/>(own database, no sync)"]
+
+    phone <-->|sync| dbx
+    laptop <-->|sync| dbx

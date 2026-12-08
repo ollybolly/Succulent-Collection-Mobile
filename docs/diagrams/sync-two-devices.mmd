@@ -1,0 +1,9 @@
+sequenceDiagram
+    participant P as iPhone
+    participant D as Dropbox
+    participant C as Computer
+    P->>D: Adds a measurement (10:00)
+    C->>D: Edits the plant's notes (10:05)
+    D-->>P: Receives the new notes
+    D-->>C: Receives the measurement
+    Note over P,C: Both devices now hold both changes

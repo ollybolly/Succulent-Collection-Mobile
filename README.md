@@ -103,6 +103,7 @@ js/import.js          reads the desktop app's SQLite database
 js/images.js          photo resizing
 js/geo.js             reads a plant's origin and finds it on the map
 js/collection-map.js  the Collection map
+docs/diagrams/        sources for the guide's diagrams (Mermaid); redraw with mmdc into docs/images
 data/geo.json         map outlines and place names from Natural Earth (public domain); rebuild with tools/make_geo.py
 sw.js                 offline support
 vendor/               sql.js (MIT licence), used only for the import
