@@ -167,6 +167,13 @@ export async function listView(main) {
   };
 }
 
+// LLIFLE page addresses contain a number that can't be worked out from the name, so link to a
+// DuckDuckGo search of llifle.com that jumps straight to the top result ("\" = I'm feeling lucky).
+export function llifleSearch(genus, species) {
+  const name = [genus, species].map(x => (x || '').trim()).filter(Boolean).join(' ');
+  return 'https://duckduckgo.com/?q=' + encodeURIComponent('\\site:llifle.com ' + name);
+}
+
 // How the origin text was placed on the Collection map, shown under it on the plant page.
 function originNote(text) {
   if (!G.loaded()) return '';
@@ -205,7 +212,8 @@ export async function plantView(main, id) {
     ['Latest size', latest ? [latest.heightMm != null ? `H ${latest.heightMm} mm` : '', latest.widthMm != null ? `W ${latest.widthMm} mm` : '', latest.offsets != null ? `${latest.offsets} offsets` : ''].filter(Boolean).join(' · ') + ` <span class="small">${fmtDate(latest.date)}</span>` : null, true],
     ['Toxicity / properties', p.toxicity],
     ['Raised from', sowing ? `<a href="#sowing/${esc(sowing.id)}">${U.sciName(sowing)} sown ${fmtDate(sowing.sowDate)}</a>` : null, true],
-    ['Llifle', p.llifleUrl && /^https:\/\//.test(p.llifleUrl) ? `<a href="${esc(p.llifleUrl)}" target="_blank" rel="noopener">Open species page</a>` : null, true],
+    ['Llifle', p.llifleUrl && /^https?:\/\//.test(p.llifleUrl) ? `<a href="${esc(p.llifleUrl)}" target="_blank" rel="noopener">Open species page</a>`
+      : p.genus ? `<a href="${esc(llifleSearch(p.genus, p.species))}" target="_blank" rel="noopener">Find on LLIFLE</a> <span class="small">(goes to the top search result)</span>` : null, true],
   ].filter(f => f[1]);
 
   const series = [
@@ -453,6 +461,7 @@ export async function plantForm(main, id, prefill = null) {
       ${field('Geographic origin', suggest('originGeo', p.originGeo, 'dlOrigin'), 'A country, or a state, province or region and its country, such as "Oaxaca, Mexico" or "Namaqualand, South Africa". Used for the Collection map.')}
       ${field('Native substrate or geology', suggest('originSoil', p.originSoil, 'dlSoil'))}
       ${field('Llifle page', input('llifleUrl', p.llifleUrl, 'type="url" inputmode="url" placeholder="https://www.llifle.com/…"'))}
+      <p class="small field-note">If this is blank, the plant's page links to a LLIFLE search instead. To save the exact page, <a id="llifleFind" href="${esc(llifleSearch(p.genus, p.species))}" target="_blank" rel="noopener">find it on LLIFLE</a> and paste its address here.</p>
       ${field('Toxicity and notable properties', input('toxicity', p.toxicity))}
     </fieldset>
     ${field('Notes', textarea('notes', p.notes, 4))}
@@ -463,6 +472,10 @@ export async function plantForm(main, id, prefill = null) {
   </form>`;
 
   const form = U.$('#pf', main);
+  const findLink = U.$('#llifleFind', form);
+  const updFind = () => { findLink.href = llifleSearch(form.elements.genus.value, form.elements.species.value); };
+  form.elements.genus.addEventListener('input', updFind);
+  form.elements.species.addEventListener('input', updFind);
   const genusEl = form.elements.genus, famEl = form.elements.family;
   genusEl.addEventListener('change', () => {
     if (famEl.value.trim()) return;
