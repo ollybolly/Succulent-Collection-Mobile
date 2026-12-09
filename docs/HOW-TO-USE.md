@@ -210,7 +210,7 @@ Tap **+** on the plant list to add a plant, or **Edit** on a plant's page to cha
 - Many fields suggest values you've used before (genus, family, supplier, origin), so you rarely need to type them out in full.
 - When you enter a genus you've used before, the **family** fills in automatically. If you set or change a family, the app offers to update the other plants of that genus too.
 - **Status** keeps a plant's history when it dies or is given away. Set it to Deceased or Gifted, and the plant drops out of the Active list without losing its records.
-- **Llifle page** can be left blank. The plant's page then shows **Find on LLIFLE**, which searches llifle.com for the genus and species and opens the top result. To save the exact page, tap **find it on LLIFLE** under the field, copy the page's address and paste it in.
+- **Llifle page** can be left blank. The plant's page then shows **Find on LLIFLE**, which searches llifle.com for the genus and species and opens the top result. To save the page, copy its address (in Safari, tap Share, then Copy), come back to the app and tap **Paste address** on the plant's page. **Change** lets you edit or remove a saved address.
 - **Duplicate** (at the bottom of the edit form) copies a plant's details, which is useful for several plants of the same species.
 - **Delete plant** removes the plant and all its history and photos from every device. Changing the status is usually the better choice.
 

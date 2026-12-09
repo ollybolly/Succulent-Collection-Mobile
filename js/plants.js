@@ -174,6 +174,41 @@ export function llifleSearch(genus, species) {
   return 'https://duckduckgo.com/?q=' + encodeURIComponent('\\site:llifle.com ' + name);
 }
 
+// Pull the first web address out of copied text (a share sheet may add the page title).
+const firstUrl = t => (String(t || '').match(/https?:\/\/\S+/) || [''])[0].replace(/[).,]+$/, '');
+
+// Save a copied LLIFLE address straight into the plant. Reading the clipboard needs the
+// person's permission (iPhone shows a Paste bubble); if that's refused, a box to paste into opens.
+async function pasteLlifle(p, after) {
+  let text = '';
+  try { text = await navigator.clipboard.readText(); } catch { /* not allowed: fall back to the box */ }
+  const url = firstUrl(text);
+  if (/llifle\./i.test(url)) return saveLlifle(p, url, after);
+  return llifleSheet(p, url, after, text ? 'The copied text isn\'t a LLIFLE address. Paste it here instead.' : '');
+}
+function llifleSheet(p, value, after, note = '') {
+  U.openSheet({
+    title: 'LLIFLE page',
+    body: `<form class="form">${note ? `<p class="small">${esc(note)}</p>` : ''}
+      ${field('Address', input('llifleUrl', value || '', 'type="url" inputmode="url" placeholder="https://www.llifle.com/…"'), 'Leave blank to remove it')}</form>`,
+    onOpen: root => U.$('[name=llifleUrl]', root).focus({ preventScroll: true }),
+    async onSave(form) {
+      const raw = form.elements.llifleUrl.value.trim();
+      const url = raw ? firstUrl(raw) : '';
+      if (raw && !url) { U.toast('That doesn\'t look like a web address'); return false; }
+      await saveLlifle(p, url, after);
+    },
+  });
+}
+async function saveLlifle(p, url, after) {
+  const rec = await S.get(p.id);
+  if (!rec) return;
+  rec.llifleUrl = url || null;
+  await S.save(rec); syncSoon();
+  U.toast(url ? 'LLIFLE page saved' : 'LLIFLE page removed');
+  after();
+}
+
 // How the origin text was placed on the Collection map, shown under it on the plant page.
 function originNote(text) {
   if (!G.loaded()) return '';
@@ -212,8 +247,10 @@ export async function plantView(main, id) {
     ['Latest size', latest ? [latest.heightMm != null ? `H ${latest.heightMm} mm` : '', latest.widthMm != null ? `W ${latest.widthMm} mm` : '', latest.offsets != null ? `${latest.offsets} offsets` : ''].filter(Boolean).join(' · ') + ` <span class="small">${fmtDate(latest.date)}</span>` : null, true],
     ['Toxicity / properties', p.toxicity],
     ['Raised from', sowing ? `<a href="#sowing/${esc(sowing.id)}">${U.sciName(sowing)} sown ${fmtDate(sowing.sowDate)}</a>` : null, true],
-    ['Llifle', p.llifleUrl && /^https?:\/\//.test(p.llifleUrl) ? `<a href="${esc(p.llifleUrl)}" target="_blank" rel="noopener">Open species page</a>`
-      : p.genus ? `<a href="${esc(llifleSearch(p.genus, p.species))}" target="_blank" rel="noopener">Find on LLIFLE</a> <span class="small">(goes to the top search result)</span>` : null, true],
+    ['Llifle', p.llifleUrl && /^https?:\/\//.test(p.llifleUrl)
+      ? `<a href="${esc(p.llifleUrl)}" target="_blank" rel="noopener">Open species page</a> · <button type="button" class="link-btn" data-q="llifle-edit">Change</button>`
+      : `${p.genus ? `<a href="${esc(llifleSearch(p.genus, p.species))}" target="_blank" rel="noopener">Find on LLIFLE</a> · ` : ''}<button type="button" class="link-btn" data-q="llifle-paste">Paste address</button>
+         <div class="small">Find the page, copy its address, then tap Paste address to save it.</div>`, true],
   ].filter(f => f[1]);
 
   const series = [
@@ -257,6 +294,8 @@ export async function plantView(main, id) {
       if (files.length) U.photoSheet(files, { plantId: id }, refresh);
       return;
     }
+    if (q === 'llifle-paste') return pasteLlifle(p, refresh);
+    if (q === 'llifle-edit') return llifleSheet(p, p.llifleUrl, refresh);
     if (q === 'measure') return measureSheet(id, null, refresh);
     if (q === 'event') return eventSheet(id, null, refresh);
     if (q === 'flower') return floweringSheet(id, null, refresh);
