@@ -316,3 +316,9 @@ main.has-index .list { padding-right: 18px; }
 .measure-btn { width: 100%; justify-content: center; text-decoration: none; }
 .field-note { margin: -6px 0 12px; }
 .link-btn { border: 0; background: none; padding: 0; font: inherit; color: var(--accent); text-decoration: underline; cursor: pointer; }
+
+/* Suggestions under a text box */
+.sugg { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.sugg button { border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 999px; padding: 6px 12px; font-size: 15px; cursor: pointer; }
+.sugg button:active { background: var(--surface-2); }
+@media (pointer: coarse) { body.typing .tabbar, body.typing .fab { display: none; } }

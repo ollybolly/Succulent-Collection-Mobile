@@ -74,6 +74,7 @@ function syncPill() {
 
 async function start() {
   U.initSheet();
+  U.initSuggest();
   await D.loadKey();
   const back = await D.handleRedirect();
   if (back?.error) { location.hash = 'settings'; setTimeout(() => U.toast(`Dropbox: ${back.error}`, 4000), 300); }

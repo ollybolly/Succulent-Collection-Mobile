@@ -93,8 +93,46 @@ export function select(name, options, value = '') {
     return `<option value="${esc(v)}"${String(v) === String(value ?? '') ? ' selected' : ''}>${esc(l)}</option>`;
   }).join('')}</select>`;
 }
+// Text box with suggestions from earlier entries. The app shows its own list under the box:
+// the iPhone's built-in suggestion list (the "list" attribute) can make the page jump while typing.
 export function suggest(name, value, listId, attrs = '') {
-  return input(name, value, `list="${listId}" autocomplete="off" ${attrs}`);
+  return input(name, value, `data-list="${listId}" autocomplete="off" autocorrect="off" ${attrs}`);
+}
+
+let suggBox = null, suggFor = null;
+function hideSugg() { suggBox?.remove(); suggBox = null; suggFor = null; }
+function showSugg(el) {
+  const dl = document.getElementById(el.dataset.list);
+  const q = el.value.trim().toLowerCase();
+  if (!dl || !q) return hideSugg();
+  const vals = [...dl.options].map(o => o.value).filter(Boolean);
+  const starts = vals.filter(v => v.toLowerCase().startsWith(q) && v.toLowerCase() !== q);
+  const contains = vals.filter(v => !v.toLowerCase().startsWith(q) && v.toLowerCase().includes(q));
+  const hits = [...starts, ...contains].slice(0, 6);
+  if (!hits.length) return hideSugg();
+  if (suggFor !== el) { hideSugg(); suggBox = document.createElement('div'); suggBox.className = 'sugg'; suggBox.setAttribute('role', 'listbox'); el.after(suggBox); suggFor = el; }
+  suggBox.innerHTML = hits.map(v => `<button type="button" role="option" data-v="${esc(v)}">${esc(v)}</button>`).join('');
+}
+export function initSuggest() {
+  document.addEventListener('input', e => { if (e.target.matches?.('input[data-list]')) showSugg(e.target); });
+  document.addEventListener('focusout', e => { if (e.target === suggFor) setTimeout(() => { if (document.activeElement !== suggFor) hideSugg(); }, 150); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && suggBox) hideSugg(); });
+  // pointerdown keeps the keyboard up; the choice is applied on click
+  document.addEventListener('pointerdown', e => { if (e.target.closest?.('.sugg')) e.preventDefault(); });
+  document.addEventListener('click', e => {
+    const b = e.target.closest?.('.sugg button');
+    if (!b || !suggFor) return;
+    const el = suggFor;
+    el.value = b.dataset.v;
+    hideSugg();
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+    el.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+  // Hide the tab bar while typing on a phone, so it doesn't sit above the keyboard.
+  document.addEventListener('focusin', e => { if (e.target.matches?.('input:not([type=checkbox]):not([type=radio]):not([type=file]), textarea')) document.body.classList.add('typing'); });
+  document.addEventListener('focusout', () => setTimeout(() => {
+    if (!document.activeElement?.matches?.('input, textarea')) document.body.classList.remove('typing');
+  }, 100));
 }
 export function datalist(id, values) {
   return `<datalist id="${id}">${values.map(v => `<option value="${esc(v)}">`).join('')}</datalist>`;
