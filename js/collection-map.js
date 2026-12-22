@@ -9,7 +9,7 @@ import { showTaxon } from './plants.js';
 
 const { esc } = U;
 const REGIONS = [
-  ['mine', 'My plants'], ['world', 'World', [-170, -56, 180, 75]], ['saf', 'Southern Africa', [11, -35.5, 36, -16]],
+  ['mine', 'My plants'], ['world', 'World', [-170, -56, 180, 75]], ['afr', 'Africa and Arabia', [-18, -35.5, 60, 38]], ['saf', 'Southern Africa', [11, -35.5, 36, -16]],
   ['mad', 'Madagascar', [42.5, -26, 51, -11.5]], ['mex', 'Mexico and US', [-121, 14, -86, 38]], ['sam', 'South America', [-82, -56, -34, 13]],
 ];
 

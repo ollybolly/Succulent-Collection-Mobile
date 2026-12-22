@@ -130,7 +130,7 @@ The chart starts at family, so plants without a family set are grouped under **F
 The map puts a point on each place your plants come from, using each plant's **Geographic origin**. Each point is a small pie coloured by family, using the same colours as the sunburst, and the number in it is the number of plants.
 
 - Drag to move the map. Pinch, or use **+** and **−**, to zoom.
-- The buttons above the map jump to **My plants** (all your points), the **World**, or the main succulent regions.
+- The buttons above the map jump to **My plants** (all your points), the **World**, or the main succulent regions: Africa and Arabia, southern Africa, Madagascar, Mexico and the US, and South America.
 - Tap a point to list its plants underneath. Tap a plant to open it, and the back arrow brings you back to the map.
 - The **Places** list under the map has every place, which is easier when points overlap.
 
