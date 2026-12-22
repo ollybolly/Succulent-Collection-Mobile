@@ -25,7 +25,7 @@ const keepState = () => { try { localStorage.setItem('plantList', JSON.stringify
 let taxon = null;
 export function showTaxon({ genus, species, status, label, ids }) {
   taxon = ids ? { label, ids: new Set(ids) } : { genus, species };
-  listState.q = '';
+  listState.q = ''; listState.water = ''; listState.dorm = '';
   if (status) listState.status = status;
   keepState();
   sessionStorage.removeItem('lastPlant');
@@ -49,6 +49,10 @@ export async function listView(main) {
   main.innerHTML = `
     <div class="searchbar"><label class="search">${icon('search')}<input id="q" type="search" placeholder="Search genus, species, notes…" value="${esc(listState.q)}" autocomplete="off"></label></div>
     <div class="chips" id="statusChips">${['active', 'all', ...STATUSES.slice(1)].map(s => `<button class="chip${listState.status === s ? ' on' : ''}" data-s="${s}">${cap(s)}</button>`).join('')}</div>
+    <div class="filters">
+      <select id="fWater" aria-label="Filter by water needs">${[['', 'Water: any'], ['1', '💧 Low'], ['2', '💧💧 Medium'], ['3', '💧💧💧 High'], ['none', 'Water: not set']].map(([v, l]) => `<option value="${v}"${(listState.water || '') === v ? ' selected' : ''}>${l}</option>`).join('')}</select>
+      <select id="fDorm" aria-label="Filter by dormancy">${[['', 'Dormancy: any'], ['summer', 'Summer dormant'], ['winter', 'Winter dormant'], ['bimodal', 'Bimodal dormant'], ['none', 'Not dormant']].map(([v, l]) => `<option value="${v}"${(listState.dorm || '') === v ? ' selected' : ''}>${l}</option>`).join('')}</select>
+    </div>
     ${taxon ? `<div class="filterbar"><span>Showing ${taxon.ids ? esc(taxon.label) : `<em class="sp">${esc([taxon.genus, taxon.species === undefined ? '' : (taxon.species || 'sp.')].filter(Boolean).join(' '))}</em>`}</span><button class="text-btn" id="clearTaxon">Show all plants</button></div>` : ''}
     <div class="summary" id="sum"></div>
     <div id="rows"></div>
@@ -61,6 +65,8 @@ export async function listView(main) {
     let rows = plants.filter(p => listState.status === 'all' || (p.status || 'active') === listState.status);
     if (taxon?.ids) rows = rows.filter(p => taxon.ids.has(p.id));
     else if (taxon) rows = rows.filter(p => sameName(p.genus, taxon.genus) && (taxon.species === undefined || sameName(p.species, taxon.species)));
+    if (listState.water) rows = rows.filter(p => listState.water === 'none' ? !U.WATER_WORD[p.waterNeed] : String(p.waterNeed) === listState.water);
+    if (listState.dorm) rows = rows.filter(p => (p.dormancy || 'none') === listState.dorm);
     if (q) rows = rows.filter(p => [p.genus, p.species, p.cultivar, p.commonName, p.family, p.notes, p.supplier, p.originGeo].some(v => v && String(v).toLowerCase().includes(q)));
     const byName = (a, b) => U.plainName(a).localeCompare(U.plainName(b));
     if (listState.sort === 'recent') rows.sort((a, b) => (lastActivity.get(b.id) || b.updatedAt || '').localeCompare(lastActivity.get(a.id) || a.updatedAt || '') || byName(a, b));
@@ -146,6 +152,10 @@ export async function listView(main) {
   draw();
 
   U.$('#q', main).addEventListener('input', e => { listState.q = e.target.value; keepState(); draw(); });
+  const markFilters = () => { for (const id of ['fWater', 'fDorm']) U.$('#' + id, main).classList.toggle('on', !!U.$('#' + id, main).value); };
+  markFilters();
+  U.$('#fWater', main).addEventListener('change', e => { listState.water = e.target.value; keepState(); markFilters(); draw(); });
+  U.$('#fDorm', main).addEventListener('change', e => { listState.dorm = e.target.value; keepState(); markFilters(); draw(); });
   U.$('#statusChips', main).addEventListener('click', e => {
     const b = e.target.closest('[data-s]'); if (!b) return;
     listState.status = b.dataset.s; keepState();

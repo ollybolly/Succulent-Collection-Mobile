@@ -99,6 +99,7 @@ Most pages share the same pattern:
 
 - **Search** finds plants by genus, species, cultivar, common name, family, supplier, origin or notes.
 - The **status buttons** (Active, All, Archived, Deceased, Gifted) filter the list. The app opens on **Active**.
+- The **water** and **dormancy** menus under them narrow the list further, for example to only three-drop plants, or only summer-dormant ones. A menu turns green while it's filtering. Set it back to *any* to show everything again.
 - **Sort** switches between alphabetical (grouped by genus) and **recent activity**, which brings the plants you've worked on lately to the top.
 - **Summer dormant** and **Winter dormant** labels show plants that rest in that season. **Bimodal dormant** marks plants that grow in spring and autumn and rest in both summer and winter, so they're best watered in the shoulder seasons.
 - Blue drops beside a name show how much water a plant needs compared with your others: one drop for low, two for medium, three for high. Set this with **Water needs** when editing a plant.
