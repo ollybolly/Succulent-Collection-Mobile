@@ -190,12 +190,30 @@ const firstUrl = t => (String(t || '').match(/https?:\/\/\S+/) || [''])[0].repla
 
 // Save a copied LLIFLE address straight into the plant. Reading the clipboard needs the
 // person's permission (iPhone shows a Paste bubble); if that's refused, a box to paste into opens.
+// Read what was copied, in one go so iPhone asks only once. Safari's Share > Copy can store a
+// page address as a link rather than as text, so look for a link first, then text.
+async function readClipboard() {
+  if (navigator.clipboard?.read) {
+    try {
+      let text = '';
+      for (const item of await navigator.clipboard.read()) {
+        for (const type of ['text/uri-list', 'text/plain']) {
+          if (item.types.includes(type)) text += '\n' + await (await item.getType(type)).text();
+        }
+      }
+      return text.trim();
+    } catch { /* refused, or read() not usable here: fall through once */ }
+  }
+  try { return (await navigator.clipboard.readText()).trim(); } catch { return null; }
+}
 async function pasteLlifle(p, after) {
-  let text = '';
-  try { text = await navigator.clipboard.readText(); } catch { /* not allowed: fall back to the box */ }
+  const text = await readClipboard();
   const url = firstUrl(text);
   if (/llifle\./i.test(url)) return saveLlifle(p, url, after);
-  return llifleSheet(p, url, after, text ? 'The copied text isn\'t a LLIFLE address. Paste it here instead.' : '');
+  return llifleSheet(p, url, after,
+    text === null ? 'The app wasn\'t allowed to paste. Paste the address here instead.'
+      : text ? 'The copied text isn\'t a LLIFLE address. Paste it here instead.'
+      : 'Nothing was copied. Open the LLIFLE page, tap Share, then Copy, and come back. Or paste the address here.');
 }
 function llifleSheet(p, value, after, note = '') {
   U.openSheet({
