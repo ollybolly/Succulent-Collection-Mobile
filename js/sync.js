@@ -227,7 +227,7 @@ export async function fullPhoto(id) {
 
 // ---- Plain CSV tables for R, Excel and friends ----
 const COLS = {
-  plant: ['id', 'genus', 'species', 'cultivar', 'commonName', 'family', 'status', 'source', 'supplier', 'acquired', 'originGeo', 'originSoil', 'dormancy', 'llifleUrl', 'toxicity', 'sowingId', 'notes'],
+  plant: ['id', 'genus', 'species', 'cultivar', 'commonName', 'family', 'status', 'source', 'supplier', 'acquired', 'originGeo', 'originSoil', 'dormancy', 'waterNeed', 'llifleUrl', 'toxicity', 'sowingId', 'notes'],
   measurement: ['id', 'plantId', 'date', 'heightMm', 'widthMm', 'offsets', 'notes'],
   event: ['id', 'plantId', 'date', 'eventType', 'notes'],
   flowering: ['id', 'plantId', 'startDate', 'endDate', 'colour', 'pollination', 'seedsSet', 'seedNotes', 'notes'],

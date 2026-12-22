@@ -45,6 +45,7 @@ const P = {
   camera: 'M4 8h3l2-3h6l2 3h3v11H4zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',
   image: 'M3 5h18v14H3zM8.5 11a1.6 1.6 0 1 0 0-3.2 1.6 1.6 0 0 0 0 3.2zM21 16l-5-5-8 8',
   ruler: 'M3 17L17 3l4 4L7 21zM7 13l2 2M10 10l2 2M13 7l2 2',
+  drop: 'M12 3s-6 6.5-6 11a6 6 0 0 0 12 0c0-4.5-6-11-6-11z',
   note: 'M5 4h10l4 4v12H5zM14 4v5h5M8 13h8M8 17h5',
   flower: 'M12 14a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM12 10c0-3 1-6 0-7-1 1 0 4 0 7zm2 2c3 0 6-1 7 0-1 1-4 0-7 0zm-2 2c0 3-1 6 0 7 1-1 0-4 0-7zm-2-2c-3 0-6 1-7 0 1-1 4 0 7 0z',
   pot: 'M5 9h14l-2 11H7zM4 6h16v3H4zM12 6V3',
@@ -93,6 +94,15 @@ export function select(name, options, value = '') {
     return `<option value="${esc(v)}"${String(v) === String(value ?? '') ? ' selected' : ''}>${esc(l)}</option>`;
   }).join('')}</select>`;
 }
+// Water needs: 1 (least) to 3 (most), shown as drops.
+export const WATER = [['', 'Not set'], ['1', '💧 Low'], ['2', '💧💧 Medium'], ['3', '💧💧💧 High']];
+export const WATER_WORD = { 1: 'Low', 2: 'Medium', 3: 'High' };
+export function drops(n) {
+  n = Number(n);
+  if (!(n >= 1 && n <= 3)) return '';
+  return `<span class="drops" title="Water needs: ${WATER_WORD[n].toLowerCase()}" aria-label="Water needs: ${WATER_WORD[n].toLowerCase()}">${icon('drop').repeat(n)}</span>`;
+}
+
 // Text box with suggestions from earlier entries. The app shows its own list under the box:
 // the iPhone's built-in suggestion list (the "list" attribute) can make the page jump while typing.
 export function suggest(name, value, listId, attrs = '') {

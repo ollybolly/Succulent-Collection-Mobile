@@ -96,7 +96,7 @@ export async function listView(main) {
       ].join('');
       html += `<li data-id="${esc(p.id)}"><a class="row" href="#plant/${esc(p.id)}">
         <div class="thumb">${c ? `<img data-thumb="${esc(c.id)}" alt="" hidden>` : icon('cactus')}</div>
-        <div><div class="name">${U.sciName(p)}${tags}</div><div class="sub">${subBits.join(' · ') || '&nbsp;'}</div></div>
+        <div><div class="name">${U.sciName(p)}${U.drops(p.waterNeed)}${tags}</div><div class="sub">${subBits.join(' · ') || '&nbsp;'}</div></div>
         ${icon('chev', 'chev')}</a></li>`;
     }
     U.$('#rows', main).innerHTML = html + '</ul>';
@@ -243,6 +243,7 @@ export async function plantView(main, id) {
     ['Source', [cap(p.source), p.supplier].filter(Boolean).map(esc).join(' · ') || null, true],
     ['Status', p.status && p.status !== 'active' ? cap(p.status) : null],
     ['Dormancy', p.dormancy && p.dormancy !== 'none' ? dormLabel(p.dormancy) + (p.dormancy === 'bimodal' ? ' (grows in spring and autumn, rests in summer and winter)' : '') : null],
+    ['Water needs', U.WATER_WORD[p.waterNeed] ? `${U.drops(p.waterNeed)} ${U.WATER_WORD[p.waterNeed]}` : null, true],
     ['Origin', p.originGeo ? esc(p.originGeo) + originNote(p.originGeo) : null, true],
     ['Native substrate', p.originSoil],
     ['Latest size', latest ? [latest.heightMm != null ? `H ${latest.heightMm} mm` : '', latest.widthMm != null ? `W ${latest.widthMm} mm` : '', latest.offsets != null ? `${latest.offsets} offsets` : ''].filter(Boolean).join(' · ') + ` <span class="small">${fmtDate(latest.date)}</span>` : null, true],
@@ -496,6 +497,7 @@ export async function plantForm(main, id, prefill = null) {
       ${field('Supplier', suggest('supplier', p.supplier, 'dlSupplier'))}
       ${field('Raised from seed batch', select('sowingId', [['', 'None'], ...sowings.map(s => [s.id, `${U.plainName(s)} · sown ${fmtDate(s.sowDate)}`])], p.sowingId))}
       <div class="two">${field('Status', select('status', STATUSES.map(s => [s, cap(s)]), p.status))}${field('Dormancy', select('dormancy', DORMANCY, p.dormancy))}</div>
+      ${field('Water needs', select('waterNeed', U.WATER, p.waterNeed ?? ''), 'Compared with your other plants, outside any dormant period')}
     </fieldset>
     <fieldset><legend>Origin and ecology</legend>
       ${field('Geographic origin', suggest('originGeo', p.originGeo, 'dlOrigin'), 'A country, or a state, province or region and its country, such as "Oaxaca, Mexico" or "Namaqualand, South Africa". Used for the Collection map.')}
