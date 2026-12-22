@@ -100,7 +100,7 @@ Most pages share the same pattern:
 - **Search** finds plants by genus, species, cultivar, common name, family, supplier, origin or notes.
 - The **status buttons** (Active, All, Archived, Deceased, Gifted) filter the list. The app opens on **Active**.
 - **Sort** switches between alphabetical (grouped by genus) and **recent activity**, which brings the plants you've worked on lately to the top.
-- **Summer dormant** and **Winter dormant** labels show plants that rest in that season.
+- **Summer dormant** and **Winter dormant** labels show plants that rest in that season. **Bimodal dormant** marks plants that grow in spring and autumn and rest in both summer and winter, so they're best watered in the shoulder seasons.
 - Tap a plant to open its page.
 
 The app remembers your search, filter and sort the next time you open it.

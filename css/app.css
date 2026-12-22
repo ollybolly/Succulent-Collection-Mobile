@@ -96,6 +96,7 @@ main { padding: 12px 14px calc(var(--tabbar-h) + var(--safe-bottom) + 28px); max
 .tag { display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 6px; background: var(--surface-2); color: var(--muted); vertical-align: 1px; margin-left: 4px; }
 .tag.summer { background: color-mix(in srgb, #e9a23b 25%, transparent); color: light-dark(#8a5a0d, #f4c272); }
 .tag.winter { background: color-mix(in srgb, #4b86c9 22%, transparent); color: light-dark(#2b5a8f, #9cc3ee); }
+.tag.bimodal { background: color-mix(in srgb, #8a6bc4 22%, transparent); color: light-dark(#5b3f93, #c9b5f0); }
 
 .empty { text-align: center; color: var(--muted); padding: 48px 16px; }
 .empty svg { width: 56px; height: 56px; color: var(--brand); opacity: .55; }

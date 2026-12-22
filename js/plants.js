@@ -9,7 +9,8 @@ const { esc, icon, field, input, dateInput, numInput, textarea, select, suggest,
 
 export const STATUSES = ['active', 'archived', 'deceased', 'gifted'];
 export const SOURCES = ['purchase', 'seed', 'cutting', 'offset', 'gift', 'other'];
-export const DORMANCY = [['none', 'None'], ['summer', 'Summer dormant'], ['winter', 'Winter dormant']];
+export const DORMANCY = [['none', 'None'], ['summer', 'Summer dormant'], ['winter', 'Winter dormant'], ['bimodal', 'Bimodal dormant']];
+const dormLabel = d => (DORMANCY.find(x => x[0] === d) || [, `${cap(d)} dormant`])[1];
 export const EVENT_TYPES = ['repot', 'water', 'fertilise', 'flower', 'treatment', 'propagate', 'dormancy start', 'dormancy end', 'note', 'other'];
 const cap = s => s ? s[0].toUpperCase() + s.slice(1) : '';
 
@@ -90,7 +91,7 @@ export async function listView(main) {
       const c = U.coverFor(p, photos);
       const subBits = [p.commonName, p.acquired ? `acquired ${fmtDate(p.acquired)}` : null].filter(Boolean).map(esc);
       const tags = [
-        p.dormancy && p.dormancy !== 'none' ? `<span class="tag ${p.dormancy}">${p.dormancy === 'summer' ? 'Summer dormant' : 'Winter dormant'}</span>` : '',
+        p.dormancy && p.dormancy !== 'none' ? `<span class="tag ${esc(p.dormancy)}">${esc(dormLabel(p.dormancy))}</span>` : '',
         listState.status === 'all' && p.status && p.status !== 'active' ? `<span class="tag">${esc(cap(p.status))}</span>` : '',
       ].join('');
       html += `<li data-id="${esc(p.id)}"><a class="row" href="#plant/${esc(p.id)}">
@@ -241,7 +242,7 @@ export async function plantView(main, id) {
     ['Acquired', p.acquired ? `${fmtDate(p.acquired)} <span class="small">(${U.ago(p.acquired)})</span>` : null, true],
     ['Source', [cap(p.source), p.supplier].filter(Boolean).map(esc).join(' · ') || null, true],
     ['Status', p.status && p.status !== 'active' ? cap(p.status) : null],
-    ['Dormancy', p.dormancy && p.dormancy !== 'none' ? `${cap(p.dormancy)} dormant` : null],
+    ['Dormancy', p.dormancy && p.dormancy !== 'none' ? dormLabel(p.dormancy) + (p.dormancy === 'bimodal' ? ' (grows in spring and autumn, rests in summer and winter)' : '') : null],
     ['Origin', p.originGeo ? esc(p.originGeo) + originNote(p.originGeo) : null, true],
     ['Native substrate', p.originSoil],
     ['Latest size', latest ? [latest.heightMm != null ? `H ${latest.heightMm} mm` : '', latest.widthMm != null ? `W ${latest.widthMm} mm` : '', latest.offsets != null ? `${latest.offsets} offsets` : ''].filter(Boolean).join(' · ') + ` <span class="small">${fmtDate(latest.date)}</span>` : null, true],
