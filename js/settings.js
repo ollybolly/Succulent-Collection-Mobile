@@ -7,7 +7,7 @@ import { sync, writeTables, tablesAsCsv } from './sync.js';
 import { readDesktopDb, importDesktop } from './import.js';
 import { APP_NAME } from './config.js';
 
-export const VERSION = '1.2.12';
+export const VERSION = '1.2.13';
 const { esc, icon } = U;
 const pl = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 

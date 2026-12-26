@@ -11,7 +11,26 @@ const { esc } = U;
 const NO_FAMILY = 'Family not set';
 const HUES = ['#2e7d5b', '#c2185b', '#d9822b', '#3f6fb5', '#8e5bb5', '#5c8d2e', '#b5543f', '#24918f', '#9c7a2f', '#6a6a94', '#c0507a', '#4f8a6e'];
 
-const state = { focus: null, status: 'active', mode: 'sunburst', view: null, sel: null, pick: null };
+const state = { focus: null, status: 'active', mode: 'sunburst', view: null, sel: null, pick: null, order: 'size' };
+try { state.order = localStorage.getItem('sbOrder') || 'size'; } catch { /* ignore */ }
+
+// Families in APG IV order (Angiosperm Phylogeny Group, 2016), for the "Related" order.
+// Covers families found in succulent collections; older family names sit with the family they're now part of.
+// Families not listed go after these, A to Z.
+const APG = [
+  'Dioscoreaceae', 'Colchicaceae', 'Liliaceae', 'Orchidaceae', 'Hypoxidaceae', 'Iridaceae',
+  'Asphodelaceae', 'Xanthorrhoeaceae', 'Aloaceae', 'Amaryllidaceae', 'Asparagaceae', 'Agavaceae', 'Dracaenaceae', 'Ruscaceae', 'Hyacinthaceae',
+  'Commelinaceae', 'Bromeliaceae',
+  'Crassulaceae', 'Vitaceae', 'Zygophyllaceae', 'Fabaceae', 'Moraceae', 'Urticaceae', 'Cucurbitaceae', 'Oxalidaceae',
+  'Euphorbiaceae', 'Passifloraceae', 'Geraniaceae', 'Burseraceae', 'Anacardiaceae', 'Sapindaceae', 'Malvaceae', 'Bombacaceae', 'Sterculiaceae',
+  'Moringaceae', 'Caricaceae', 'Capparaceae', 'Brassicaceae',
+  'Plumbaginaceae', 'Polygonaceae', 'Caryophyllaceae', 'Amaranthaceae', 'Chenopodiaceae', 'Aizoaceae', 'Mesembryanthemaceae', 'Phytolaccaceae', 'Nyctaginaceae', 'Molluginaceae',
+  'Didiereaceae', 'Basellaceae', 'Talinaceae', 'Montiaceae', 'Anacampserotaceae', 'Portulacaceae', 'Cactaceae',
+  'Fouquieriaceae', 'Rubiaceae', 'Apocynaceae', 'Asclepiadaceae', 'Boraginaceae', 'Convolvulaceae', 'Solanaceae',
+  'Gesneriaceae', 'Plantaginaceae', 'Acanthaceae', 'Pedaliaceae', 'Lamiaceae', 'Campanulaceae', 'Asteraceae', 'Araliaceae', 'Apiaceae',
+].map(f => f.toLowerCase());
+const apgRank = name => { const i = APG.indexOf(name.toLowerCase()); return i < 0 ? APG.length : i; };
+export const ORDERS = [['size', 'Largest first'], ['az', 'A–Z'], ['related', 'Related families']];
 
 // Lighten a hex colour by mixing with white (t = 0..1).
 function tint(hex, t) {
@@ -21,7 +40,7 @@ function tint(hex, t) {
   return `rgb(${r},${g},${b})`;
 }
 
-export function build(plants) {
+export function build(plants, order = 'size') {
   const fams = new Map();
   for (const p of plants) {
     const f = (p.family || '').trim() || NO_FAMILY;
@@ -35,14 +54,16 @@ export function build(plants) {
   }
   const families = [...fams].map(([name, gens]) => {
     const genera = [...gens].map(([gname, spp]) => {
-      const species = [...spp].map(([s, n]) => ({ name: s, n })).sort((a, b) => b.n - a.n || a.name.localeCompare(b.name));
+      const species = [...spp].map(([s, n]) => ({ name: s, n })).sort(order === 'size' ? (a, b) => b.n - a.n || a.name.localeCompare(b.name) : (a, b) => a.name.localeCompare(b.name));
       return { name: gname, n: species.reduce((t, s) => t + s.n, 0), species };
-    }).sort((a, b) => b.n - a.n || a.name.localeCompare(b.name));
+    }).sort(order === 'size' ? (a, b) => b.n - a.n || a.name.localeCompare(b.name) : (a, b) => a.name.localeCompare(b.name));
     return { name, n: genera.reduce((t, g) => t + g.n, 0), genera };
-  }).sort((a, b) => (a.name === NO_FAMILY) - (b.name === NO_FAMILY) || b.n - a.n || a.name.localeCompare(b.name));
+  }).sort((a, b) => (a.name === NO_FAMILY) - (b.name === NO_FAMILY)
+    || (order === 'size' ? b.n - a.n : order === 'related' ? apgRank(a.name) - apgRank(b.name) : 0)
+    || a.name.localeCompare(b.name));
   // Stable colour per family: by alphabetical order, so colours don't shift as counts change.
-  const order = [...families].map(f => f.name).sort();
-  for (const f of families) f.colour = f.name === NO_FAMILY ? '#8a948e' : HUES[order.indexOf(f.name) % HUES.length];
+  const alpha = [...families].map(f => f.name).sort();
+  for (const f of families) f.colour = f.name === NO_FAMILY ? '#8a948e' : HUES[alpha.indexOf(f.name) % HUES.length];
   return families;
 }
 
@@ -79,19 +100,25 @@ export async function collectionView(main) {
   top({ title: 'Collection', tab: 'collection' });
   const all = await S.all('plant');
   const plants = all.filter(p => state.status === 'all' || (p.status || 'active') === 'active');
-  const families = build(plants);
+  const families = build(plants, state.order);
   if (state.focus && !families.find(f => f.name === state.focus)) state.focus = null;
   const nGenera = families.reduce((t, f) => t + f.genera.length, 0);
 
   const root = main;
   main.innerHTML = `
     <div class="seg" id="cMode" role="tablist">${[['sunburst', 'Sunburst'], ['map', 'Map']].map(([k, l]) => `<button role="tab" aria-selected="${state.mode === k}" class="${state.mode === k ? 'on' : ''}" data-m="${k}">${l}</button>`).join('')}</div>
-    <div class="chips" id="cChips">${[['active', 'Active plants'], ['all', 'All plants']].map(([k, l]) => `<button class="chip${state.status === k ? ' on' : ''}" data-s="${k}">${l}</button>`).join('')}</div>
+    <div class="chips" id="cChips">${[['active', 'Active plants'], ['all', 'All plants']].map(([k, l]) => `<button class="chip${state.status === k ? ' on' : ''}" data-s="${k}">${l}</button>`).join('')}
+      ${state.mode === 'sunburst' ? `<select id="cOrder" class="order-select" aria-label="Order of the chart">${ORDERS.map(([k, l]) => `<option value="${k}"${state.order === k ? ' selected' : ''}>Order: ${l}</option>`).join('')}</select>` : ''}</div>
     <div id="cBody"></div>`;
   U.$('#cChips', main).onclick = e => {
     const b = e.target.closest('[data-s]'); if (!b) return;
     state.status = b.dataset.s; collectionView(root);
   };
+  U.$('#cOrder', main)?.addEventListener('change', e => {
+    state.order = e.target.value;
+    try { localStorage.setItem('sbOrder', state.order); } catch { /* ignore */ }
+    collectionView(root);
+  });
   U.$('#cMode', main).onclick = e => {
     const b = e.target.closest('[data-m]'); if (!b || b.dataset.m === state.mode) return;
     state.mode = b.dataset.m; collectionView(root);

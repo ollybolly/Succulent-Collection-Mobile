@@ -120,6 +120,7 @@ The sunburst shows your collection by family and genus. Families make the inner 
 - Tap the **centre** to clear the name, or to zoom back out.
 - The list under the chart has the same families and genera, which is easier for small groups with thin slices.
 - **Active plants** and **All plants** at the top choose whether archived, deceased and gifted plants are included.
+- **Order** sets how slices are arranged around the chart, going clockwise from the top. **Largest first** puts the biggest groups first. **A–Z** is alphabetical, which helps when looking for a name. **Related families** follows the APG IV flowering plant classification, so related families sit side by side, for example Aizoaceae next to Cactaceae in the Caryophyllales. Genera are A–Z within each family. Older family names such as Asclepiadaceae sit beside the family they now belong to, and families the app doesn't know go at the end. Colours stay the same whichever order you choose.
 
 The chart starts at family, so plants without a family set are grouped under **Family not set**.
 
