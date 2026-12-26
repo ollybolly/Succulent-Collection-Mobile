@@ -116,8 +116,8 @@ The **Collection** tab has two views, **Sunburst** and **Map**, chosen with the 
 The sunburst shows your collection by family and genus. Families make the inner ring and genera the outer ring, and each slice is sized by the number of plants. It's also a quick way to find plants without scrolling.
 
 - Tap a **family** to zoom in. The inner ring then shows its genera and the outer ring their species.
-- Tap a **genus** or **species** to open the plant list showing only those plants. Tap **Show all plants** to go back to the full list.
-- Tap the **centre** to zoom back out.
+- Tap a **genus** or **species** to show its full name and number of plants in the centre, with the slice outlined. This helps with thin slices whose names don't fit. Tap **Show plants** in the centre, or tap the slice again, to open the plant list showing only those plants. Tap **Show all plants** there to go back to the full list.
+- Tap the **centre** to clear the name, or to zoom back out.
 - The list under the chart has the same families and genera, which is easier for small groups with thin slices.
 - **Active plants** and **All plants** at the top choose whether archived, deceased and gifted plants are included.
 

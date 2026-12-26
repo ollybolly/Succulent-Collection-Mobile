@@ -342,3 +342,7 @@ main.has-index .list { padding-right: 18px; }
 .qr img { background: #fff; padding: 12px; border-radius: 12px; width: 200px; height: 200px; box-sizing: content-box; }
 .qr-url { text-align: center; word-break: break-all; }
 .share-card .btn-row { justify-content: center; }
+.sb-slice.dim { opacity: .4; }
+.sb-slice.sel { stroke: var(--ink); stroke-width: 2.5; }
+.sb-it { font-style: italic; }
+.sb-open { cursor: pointer; font-size: 13px; }

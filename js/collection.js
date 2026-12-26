@@ -11,7 +11,7 @@ const { esc } = U;
 const NO_FAMILY = 'Family not set';
 const HUES = ['#2e7d5b', '#c2185b', '#d9822b', '#3f6fb5', '#8e5bb5', '#5c8d2e', '#b5543f', '#24918f', '#9c7a2f', '#6a6a94', '#c0507a', '#4f8a6e'];
 
-const state = { focus: null, status: 'active', mode: 'sunburst', view: null, sel: null };
+const state = { focus: null, status: 'active', mode: 'sunburst', view: null, sel: null, pick: null };
 
 // Lighten a hex colour by mixing with white (t = 0..1).
 function tint(hex, t) {
@@ -117,6 +117,25 @@ export async function collectionView(main) {
     svg.style.height = `${size}px`;
     let html = '';
     const focus = state.focus && families.find(f => f.name === state.focus);
+    const pick = state.pick;
+    // a tapped slice is outlined and the rest fade, so its name can be read in the centre
+    const cls = (genus, species) => !pick ? 'sb-slice'
+      : pick.genus === genus && (pick.species === undefined ? species === undefined : pick.species === species) ? 'sb-slice sel'
+      : 'sb-slice dim';
+    const fit = t => t.length > 17 ? t.slice(0, 16) + '…' : t;
+    const centrePick = () => {
+      const g = families.flatMap(f => f.genera).find(x => x.name === pick.genus);
+      const sp = pick.species !== undefined ? g?.species.find(x => x.name === pick.species) : null;
+      const n = sp ? sp.n : g ? g.n : 0;
+      const l1 = fit(pick.genus), l2 = pick.species !== undefined ? fit(pick.species || 'sp.') : '';
+      const fs = Math.max(l1.length, l2.length) > 12 ? 12 : 14;
+      const y0 = c - (l2 ? 26 : 18);
+      return `<g class="sb-back" data-clear="1"><circle cx="${c}" cy="${c}" r="${r0 - 2}" class="sb-centre"/>
+        <text x="${c}" y="${y0}" class="sb-fam sb-it" style="font-size:${fs}px" text-anchor="middle">${esc(l1)}</text>
+        ${l2 ? `<text x="${c}" y="${y0 + 17}" class="sb-fam sb-it" style="font-size:${fs}px" text-anchor="middle">${esc(l2)}</text>` : ''}
+        <text x="${c}" y="${y0 + (l2 ? 35 : 19)}" class="sb-small" text-anchor="middle">${n} plant${n === 1 ? '' : 's'}</text></g>
+        <text x="${c}" y="${y0 + (l2 ? 55 : 39)}" class="sb-small sb-link sb-open" data-open="1" text-anchor="middle">Show plants ›</text>`;
+    };
     if (!focus) {
       // Families inside, genera outside.
       let a = 0;
@@ -127,36 +146,39 @@ export async function collectionView(main) {
         let b = a;
         f.genera.forEach((g, i) => {
           const db = g.n / plants.length * Math.PI * 2;
-          html += `<path d="${sector(c, c, r1, R, b, b + db)}" fill="${tint(f.colour, 0.28 + (i % 3) * 0.14)}" class="sb-slice" data-genus="${esc(g.name)}"><title>${esc(g.name)}: ${g.n}</title></path>`;
+          html += `<path d="${sector(c, c, r1, R, b, b + db)}" fill="${tint(f.colour, 0.28 + (i % 3) * 0.14)}" class="${cls(g.name)}" data-genus="${esc(g.name)}"><title>${esc(g.name)}: ${g.n}</title></path>`;
           html += label(c, c, r1, R, b, b + db, g.name);
           b += db;
         });
         a += da;
       }
-      html += `<circle cx="${c}" cy="${c}" r="${r0 - 2}" class="sb-centre"/><text x="${c}" y="${c - 6}" class="sb-big" text-anchor="middle">${plants.length}</text><text x="${c}" y="${c + 14}" class="sb-small" text-anchor="middle">plants</text>`;
+      html += pick ? centrePick() : `<circle cx="${c}" cy="${c}" r="${r0 - 2}" class="sb-centre"/><text x="${c}" y="${c - 6}" class="sb-big" text-anchor="middle">${plants.length}</text><text x="${c}" y="${c + 14}" class="sb-small" text-anchor="middle">plants</text>`;
     } else {
       // Zoomed in: genera inside, species outside.
       let a = 0;
       focus.genera.forEach((g, i) => {
         const da = g.n / focus.n * Math.PI * 2;
         const col = tint(focus.colour, (i % 3) * 0.16);
-        html += `<path d="${sector(c, c, r0, r1, a, a + da)}" fill="${col}" class="sb-slice" data-genus="${esc(g.name)}"><title>${esc(g.name)}: ${g.n}</title></path>`;
+        html += `<path d="${sector(c, c, r0, r1, a, a + da)}" fill="${col}" class="${cls(g.name)}" data-genus="${esc(g.name)}"><title>${esc(g.name)}: ${g.n}</title></path>`;
         html += label(c, c, r0, r1, a, a + da, g.name);
         let b = a;
         g.species.forEach((s, j) => {
           const db = s.n / focus.n * Math.PI * 2;
-          html += `<path d="${sector(c, c, r1, R, b, b + db)}" fill="${tint(focus.colour, 0.4 + (j % 2) * 0.16)}" class="sb-slice" data-genus="${esc(g.name)}" data-species="${esc(s.name)}"><title>${esc(g.name)} ${esc(s.name || 'sp.')}: ${s.n}</title></path>`;
+          html += `<path d="${sector(c, c, r1, R, b, b + db)}" fill="${tint(focus.colour, 0.4 + (j % 2) * 0.16)}" class="${cls(g.name, s.name)}" data-genus="${esc(g.name)}" data-species="${esc(s.name)}"><title>${esc(g.name)} ${esc(s.name || 'sp.')}: ${s.n}</title></path>`;
           html += label(c, c, r1, R, b, b + db, s.name || 'sp.');
           b += db;
         });
         a += da;
       });
-      html += `<g class="sb-back" data-back="1"><circle cx="${c}" cy="${c}" r="${r0 - 2}" class="sb-centre"/><text x="${c}" y="${c - 10}" class="sb-fam" text-anchor="middle">${esc(focus.name.length > 14 ? focus.name.slice(0, 13) + '…' : focus.name)}</text><text x="${c}" y="${c + 8}" class="sb-small" text-anchor="middle">${focus.n} plant${focus.n === 1 ? '' : 's'}</text><text x="${c}" y="${c + 26}" class="sb-small sb-link" text-anchor="middle">‹ all families</text></g>`;
+      html += pick ? centrePick() : `<g class="sb-back" data-back="1"><circle cx="${c}" cy="${c}" r="${r0 - 2}" class="sb-centre"/><text x="${c}" y="${c - 10}" class="sb-fam" text-anchor="middle">${esc(focus.name.length > 14 ? focus.name.slice(0, 13) + '…' : focus.name)}</text><text x="${c}" y="${c + 8}" class="sb-small" text-anchor="middle">${focus.n} plant${focus.n === 1 ? '' : 's'}</text><text x="${c}" y="${c + 26}" class="sb-small sb-link" text-anchor="middle">‹ all families</text></g>`;
     }
     svg.innerHTML = html;
+    // draw the tapped slice above its neighbours (but under the labels) so its outline shows in full
+    const sel = svg.querySelector('.sb-slice.sel');
+    if (sel) svg.insertBefore(sel, svg.querySelector('.sb-label') || svg.querySelector('.sb-centre, .sb-back'));
     U.$('#sbHint', main).textContent = focus
-      ? 'Tap a genus or species to see its plants. Tap the centre to go back.'
-      : 'Tap a family to zoom in. Tap a genus to see its plants.';
+      ? 'Tap a genus or species to show its name in the centre, then Show plants. Tap the centre to go back.'
+      : 'Tap a family to zoom in. Tap a genus to show its name in the centre, then Show plants.';
   };
 
   const list = () => {
@@ -167,17 +189,28 @@ export async function collectionView(main) {
       : `<div class="section-head"><h3>Families</h3></div><ul class="list">${families.map(f => row(f.colour, esc(f.name), `${f.n} plant${f.n === 1 ? '' : 's'} · ${f.genera.length} ${f.genera.length === 1 ? 'genus' : 'genera'}`, `data-fam="${esc(f.name)}"`)).join('')}</ul>`;
   };
 
-  const zoom = fam => { state.focus = fam; draw(); list(); };
+  const zoom = fam => { state.focus = fam; state.pick = null; draw(); list(); };
   const openTaxon = (genus, species) => {
     showTaxon({ genus, species, status: state.status });
     go('plants');
   };
   main.onclick = e => {
+    const inChart = !!e.target.closest('#sb');
+    if (e.target.closest('[data-open]') && state.pick) return openTaxon(state.pick.genus, state.pick.species);
+    if (e.target.closest('[data-clear]')) { state.pick = null; return draw(); }
     const el = e.target.closest('[data-back],[data-fam],[data-genus]');
-    if (!el) return;
+    if (!el) { if (inChart && state.pick) { state.pick = null; draw(); } return; }
     if (el.dataset.back) return zoom(null);
     if (el.dataset.fam !== undefined) { zoom(el.dataset.fam); window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
-    if (el.dataset.genus !== undefined) openTaxon(el.dataset.genus, el.dataset.species);
+    if (el.dataset.genus !== undefined) {
+      const genus = el.dataset.genus, species = el.dataset.species;
+      // in the chart: first tap names the slice, a second tap on it opens its plants. List rows open straight away.
+      if (!inChart) return openTaxon(genus, species);
+      const same = state.pick && state.pick.genus === genus && state.pick.species === species;
+      if (same) return openTaxon(genus, species);
+      state.pick = { genus, species };
+      draw();
+    }
   };
 
   draw(); list();
