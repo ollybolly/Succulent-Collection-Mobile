@@ -117,6 +117,7 @@ The sunburst shows your collection by family and genus. Families make the inner 
 
 - Tap a **family** to zoom in. The inner ring then shows its genera and the outer ring their species.
 - Tap a **genus** or **species** to show its full name and number of plants in the centre, with the slice outlined. This helps with thin slices whose names don't fit. Tap **Show plants** in the centre, or tap the slice again, to open the plant list showing only those plants. Tap **Show all plants** there to go back to the full list.
+- To read lots of thin slices quickly, **press and hold** on the chart for a moment, then **slide** your finger around it. The centre names each slice as your finger passes over it, families included. When you lift your finger the last name stays, with **Show plants** (or **Zoom in** for a family). A quick swipe still scrolls the page. On a computer, hovering over the chart does the same.
 - Tap the **centre** to clear the name, or to zoom back out.
 - The list under the chart has the same families and genera, which is easier for small groups with thin slices.
 - **Active plants** and **All plants** at the top choose whether archived, deceased and gifted plants are included.

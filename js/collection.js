@@ -135,7 +135,7 @@ export async function collectionView(main) {
   main = body;
 
   const svg = U.$('#sb', main);
-  let ro = null;
+  let ro = null, centre = () => '';
   const draw = () => {
     if (!svg.isConnected) { ro?.disconnect(); return; }
     const size = Math.min(svg.clientWidth || 360, 460);
@@ -147,10 +147,20 @@ export async function collectionView(main) {
     const pick = state.pick;
     // a tapped slice is outlined and the rest fade, so its name can be read in the centre
     const cls = (genus, species) => !pick ? 'sb-slice'
-      : pick.genus === genus && (pick.species === undefined ? species === undefined : pick.species === species) ? 'sb-slice sel'
+      : !pick.fam && pick.genus === genus && (pick.species === undefined ? species === undefined : pick.species === species) ? 'sb-slice sel'
       : 'sb-slice dim';
+    const famCls = name => !pick ? 'sb-slice' : pick.fam === name ? 'sb-slice sel' : 'sb-slice dim';
     const fit = t => t.length > 17 ? t.slice(0, 16) + '…' : t;
     const centrePick = () => {
+      const pick = state.pick;
+      if (pick.fam) {
+        const f = families.find(x => x.name === pick.fam), n = f ? f.n : 0, l1 = fit(pick.fam);
+        const fs = l1.length > 12 ? 12 : 14, y0 = c - 18;
+        return `<g class="sb-back" data-clear="1"><circle cx="${c}" cy="${c}" r="${r0 - 2}" class="sb-centre"/>
+          <text x="${c}" y="${y0}" class="sb-fam" style="font-size:${fs}px" text-anchor="middle">${esc(l1)}</text>
+          <text x="${c}" y="${y0 + 19}" class="sb-small" text-anchor="middle">${n} plant${n === 1 ? '' : 's'}</text></g>
+          <text x="${c}" y="${y0 + 39}" class="sb-small sb-link sb-open" data-zoomfam="1" text-anchor="middle">Zoom in ›</text>`;
+      }
       const g = families.flatMap(f => f.genera).find(x => x.name === pick.genus);
       const sp = pick.species !== undefined ? g?.species.find(x => x.name === pick.species) : null;
       const n = sp ? sp.n : g ? g.n : 0;
@@ -168,7 +178,7 @@ export async function collectionView(main) {
       let a = 0;
       for (const f of families) {
         const da = f.n / plants.length * Math.PI * 2;
-        html += `<path d="${sector(c, c, r0, r1, a, a + da)}" fill="${f.colour}" class="sb-slice" data-fam="${esc(f.name)}"><title>${esc(f.name)}: ${f.n}</title></path>`;
+        html += `<path d="${sector(c, c, r0, r1, a, a + da)}" fill="${f.colour}" class="${famCls(f.name)}" data-fam="${esc(f.name)}"><title>${esc(f.name)}: ${f.n}</title></path>`;
         html += label(c, c, r0, r1, a, a + da, f.name);
         let b = a;
         f.genera.forEach((g, i) => {
@@ -179,7 +189,7 @@ export async function collectionView(main) {
         });
         a += da;
       }
-      html += pick ? centrePick() : `<circle cx="${c}" cy="${c}" r="${r0 - 2}" class="sb-centre"/><text x="${c}" y="${c - 6}" class="sb-big" text-anchor="middle">${plants.length}</text><text x="${c}" y="${c + 14}" class="sb-small" text-anchor="middle">plants</text>`;
+      centre = () => state.pick ? centrePick() : `<circle cx="${c}" cy="${c}" r="${r0 - 2}" class="sb-centre"/><text x="${c}" y="${c - 6}" class="sb-big" text-anchor="middle">${plants.length}</text><text x="${c}" y="${c + 14}" class="sb-small" text-anchor="middle">plants</text>`;
     } else {
       // Zoomed in: genera inside, species outside.
       let a = 0;
@@ -197,15 +207,15 @@ export async function collectionView(main) {
         });
         a += da;
       });
-      html += pick ? centrePick() : `<g class="sb-back" data-back="1"><circle cx="${c}" cy="${c}" r="${r0 - 2}" class="sb-centre"/><text x="${c}" y="${c - 10}" class="sb-fam" text-anchor="middle">${esc(focus.name.length > 14 ? focus.name.slice(0, 13) + '…' : focus.name)}</text><text x="${c}" y="${c + 8}" class="sb-small" text-anchor="middle">${focus.n} plant${focus.n === 1 ? '' : 's'}</text><text x="${c}" y="${c + 26}" class="sb-small sb-link" text-anchor="middle">‹ all families</text></g>`;
+      centre = () => state.pick ? centrePick() : `<g class="sb-back" data-back="1"><circle cx="${c}" cy="${c}" r="${r0 - 2}" class="sb-centre"/><text x="${c}" y="${c - 10}" class="sb-fam" text-anchor="middle">${esc(focus.name.length > 14 ? focus.name.slice(0, 13) + '…' : focus.name)}</text><text x="${c}" y="${c + 8}" class="sb-small" text-anchor="middle">${focus.n} plant${focus.n === 1 ? '' : 's'}</text><text x="${c}" y="${c + 26}" class="sb-small sb-link" text-anchor="middle">‹ all families</text></g>`;
     }
-    svg.innerHTML = html;
+    svg.innerHTML = html + `<g id="sbC">${centre()}</g>`;
     // draw the tapped slice above its neighbours (but under the labels) so its outline shows in full
     const sel = svg.querySelector('.sb-slice.sel');
     if (sel) svg.insertBefore(sel, svg.querySelector('.sb-label') || svg.querySelector('.sb-centre, .sb-back'));
     U.$('#sbHint', main).textContent = focus
-      ? 'Tap a genus or species to show its name in the centre, then Show plants. Tap the centre to go back.'
-      : 'Tap a family to zoom in. Tap a genus to show its name in the centre, then Show plants.';
+      ? 'Tap a genus or species, or press and hold then slide, to read names in the centre. Tap the centre to go back.'
+      : 'Tap a family to zoom in. Tap a genus, or press and hold then slide, to read names in the centre.';
   };
 
   const list = () => {
@@ -221,7 +231,62 @@ export async function collectionView(main) {
     showTaxon({ genus, species, status: state.status });
     go('plants');
   };
+  // Press and hold on the chart, then slide: the slice under the finger is named in the centre.
+  // Holding first leaves an ordinary swipe free to scroll the page.
+  let scrub = null, justScrubbed = false;
+  // Update the highlight and the centre without rebuilding the slices (a finger is on one of them).
+  const mark = () => {
+    const p = state.pick;
+    for (const el of svg.querySelectorAll('.sb-slice')) {
+      const d = el.dataset;
+      const on = !p ? null : p.fam !== undefined ? d.fam === p.fam
+        : d.fam === undefined && d.genus === p.genus && d.species === p.species;
+      el.classList.toggle('sel', on === true);
+      el.classList.toggle('dim', on === false);
+    }
+    const sel = svg.querySelector('.sb-slice.sel');
+    if (sel) svg.insertBefore(sel, svg.querySelector('.sb-label') || svg.querySelector('#sbC'));
+    svg.querySelector('#sbC').innerHTML = centre();
+  };
+  const pickAt = (x, y) => {
+    const el = document.elementFromPoint(x, y)?.closest('#sb [data-genus], #sb [data-fam]');
+    if (!el) return;
+    const next = el.dataset.fam !== undefined ? { fam: el.dataset.fam } : { genus: el.dataset.genus, species: el.dataset.species };
+    const cur = state.pick;
+    if (cur && cur.fam === next.fam && cur.genus === next.genus && cur.species === next.species) return;
+    state.pick = next; mark();
+  };
+  svg.addEventListener('touchstart', e => {
+    if (e.touches.length !== 1 || e.target.closest('[data-open],[data-zoomfam],[data-clear],[data-back]')) return;
+    const t = e.touches[0];
+    scrub = { x: t.clientX, y: t.clientY, on: false };
+    scrub.timer = setTimeout(() => { if (scrub) { scrub.on = true; pickAt(scrub.x, scrub.y); } }, 220);
+  }, { passive: true });
+  svg.addEventListener('touchmove', e => {
+    if (!scrub) return;
+    const t = e.touches[0];
+    if (!scrub.on) {
+      if (Math.hypot(t.clientX - scrub.x, t.clientY - scrub.y) > 8) { clearTimeout(scrub.timer); scrub = null; }
+      return;
+    }
+    e.preventDefault();            // holding: the finger reads the chart instead of scrolling
+    pickAt(t.clientX, t.clientY);
+  }, { passive: false });
+  const endScrub = () => {
+    if (!scrub) return;
+    clearTimeout(scrub.timer);
+    if (scrub.on) { justScrubbed = true; setTimeout(() => { justScrubbed = false; }, 500); }   // the name stays; the lift isn't a tap
+    scrub = null;
+  };
+  svg.addEventListener('touchend', endScrub);
+  svg.addEventListener('touchcancel', endScrub);
+  svg.addEventListener('contextmenu', e => e.preventDefault());
+  // With a mouse, hovering names slices too.
+  svg.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') pickAt(e.clientX, e.clientY); });
+
   main.onclick = e => {
+    if (justScrubbed) { justScrubbed = false; return; }
+    if (e.target.closest('[data-zoomfam]') && state.pick?.fam) { zoom(state.pick.fam); window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
     const inChart = !!e.target.closest('#sb');
     if (e.target.closest('[data-open]') && state.pick) return openTaxon(state.pick.genus, state.pick.species);
     if (e.target.closest('[data-clear]')) { state.pick = null; return draw(); }
@@ -233,7 +298,7 @@ export async function collectionView(main) {
       const genus = el.dataset.genus, species = el.dataset.species;
       // in the chart: first tap names the slice, a second tap on it opens its plants. List rows open straight away.
       if (!inChart) return openTaxon(genus, species);
-      const same = state.pick && state.pick.genus === genus && state.pick.species === species;
+      const same = state.pick && !state.pick.fam && state.pick.genus === genus && state.pick.species === species;
       if (same) return openTaxon(genus, species);
       state.pick = { genus, species };
       draw();
