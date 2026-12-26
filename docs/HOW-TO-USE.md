@@ -82,7 +82,7 @@ The tabs along the bottom take you to the five parts of the app.
 | **Collection** | A picture of the whole collection by family and genus, and a map of where your plants come from |
 | **Seeds** | Seed batches, from sowing to graduation |
 | **Photos** | Every photo in one grid |
-| **Settings** | Dropbox, importing and backups |
+| **Settings** | Dropbox, importing, backups, and a QR code for sharing the app |
 
 Most pages share the same pattern:
 

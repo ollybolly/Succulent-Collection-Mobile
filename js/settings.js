@@ -7,7 +7,7 @@ import { sync, writeTables, tablesAsCsv } from './sync.js';
 import { readDesktopDb, importDesktop } from './import.js';
 import { APP_NAME } from './config.js';
 
-export const VERSION = '1.2.10';
+export const VERSION = '1.2.11';
 const { esc, icon } = U;
 const pl = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
@@ -80,6 +80,13 @@ export async function settingsView(main) {
       ${persisted ? '<p class="small">This device has been asked to keep the app\'s data.</p>' : '<button class="text-btn" id="persist">Ask this device to keep the app\'s data</button>'}
     </section>
 
+    <section class="card share-card"><h3>Share the app</h3>
+      <p>Let someone scan this with their phone camera. It opens the app's page on GitHub, which explains what the app does and how to set it up.</p>
+      <div class="qr"><img src="icons/qr-github.svg" alt="QR code for github.com/ollybolly/Succulent-Collection-Mobile" width="200" height="200"></div>
+      <p class="small qr-url">github.com/ollybolly/Succulent-Collection-Mobile</p>
+      ${navigator.share ? '<div class="btn-row"><button class="btn secondary" id="shareLink">Send the link</button></div>' : ''}
+    </section>
+
     <section class="card"><h3>About</h3>
       <p>Succulent Collection ${VERSION}. A phone companion to the Cactus &amp; Succulent Collection Tracker. Your data stays on your devices and in your own Dropbox.</p>
       <p class="small">On iPhone, open this page in Safari, tap Share, then Add to Home Screen.</p>
@@ -88,6 +95,9 @@ export async function settingsView(main) {
     </section>`;
 
   const refresh = () => settingsView(main);
+  U.$('#shareLink', main)?.addEventListener('click', () => navigator.share({
+    title: 'Succulent Collection', text: 'A phone app for keeping track of a cactus and succulent collection', url: 'https://github.com/ollybolly/Succulent-Collection-Mobile',
+  }).catch(() => {}));
 
   const msForm = U.$('#msForm', main);
   if (msForm) {
