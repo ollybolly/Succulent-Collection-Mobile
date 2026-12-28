@@ -352,3 +352,12 @@ main.has-index .list { padding-right: 18px; }
 .sb { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 .quick.four { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
 .quick.four button { font-size: 12px; padding: 10px 2px; }
+
+/* Paste a photo box */
+.paste-wrap { position: fixed; inset: 0; z-index: 65; background: rgb(0 0 0 / .4); display: grid; place-items: center; padding: 20px; }
+.paste-card { background: var(--bg); color: var(--ink); border-radius: 16px; padding: 18px; width: min(420px, 100%); box-shadow: 0 10px 30px rgb(0 0 0 / .25); }
+.paste-card h3 { margin: 0 0 6px; }
+.paste-box { min-height: 140px; border: 2px dashed var(--line); border-radius: 12px; margin: 10px 0; background: var(--surface); outline: none; -webkit-user-select: text; user-select: text; caret-color: transparent; }
+.paste-box:focus { border-color: var(--brand); }
+.paste-types { opacity: .7; }
+.paste-card .btn-row { justify-content: flex-end; }

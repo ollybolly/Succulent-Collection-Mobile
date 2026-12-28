@@ -245,24 +245,55 @@ export function confirmSheet(title, message, action = 'Delete') {
 
 // ---- Photos ----
 // Must be called straight from a tap so iOS allows the picker to open.
-// Use a photo copied elsewhere (in Photos: Share, then Copy Photo). Reading the clipboard
-// asks first on iPhone (a small Paste bubble). Returns [] if nothing usable was copied.
+// Use a photo copied elsewhere (in Photos: Share, then Copy Photo).
+// First try reading the clipboard directly (iPhone shows a small Paste bubble). Safari doesn't
+// always hand over a photo copied from the Photos app that way, so if nothing comes back, a box
+// opens where a long-press and Paste (the iPhone's own paste menu) passes the photo in reliably.
 export async function pastePhotos() {
-  if (!navigator.clipboard?.read) { toast('Pasting photos isn\'t available in this browser'); return []; }
-  try {
-    const out = [];
-    for (const item of await navigator.clipboard.read()) {
-      const type = item.types.find(t => t.startsWith('image/'));
-      if (!type) continue;
-      const blob = await item.getType(type);
-      out.push(new File([blob], `pasted.${type.split('/')[1] || 'png'}`, { type }));
-    }
-    if (!out.length) toast('No copied photo found. In Photos, tap Share, then Copy Photo.');
-    return out;
-  } catch {
-    toast('The photo couldn\'t be pasted. Copy it again and retry.');
-    return [];
+  let types = [];
+  if (navigator.clipboard?.read) {
+    try {
+      const out = [];
+      for (const item of await navigator.clipboard.read()) {
+        types.push(...item.types);
+        const type = item.types.find(t => t.startsWith('image/'));
+        if (type) {
+          const blob = await item.getType(type);
+          out.push(new File([blob], `pasted.${type.split('/')[1] || 'png'}`, { type }));
+        }
+      }
+      if (out.length) return out;
+    } catch { /* refused or not supported: use the paste box */ }
   }
+  return pasteBox(types);
+}
+
+function pasteBox(types) {
+  return new Promise(resolve => {
+    const wrap = document.createElement('div');
+    wrap.className = 'paste-wrap';
+    wrap.innerHTML = `<div class="paste-card" role="dialog" aria-label="Paste a photo">
+      <h3>Paste a photo</h3>
+      <p>Touch and hold in the box, then tap <strong>Paste</strong>.</p>
+      <div class="paste-box" contenteditable="true" inputmode="none" aria-label="Paste the photo here"></div>
+      <p class="small">No photo copied yet? In Photos, open it, tap Share, then Copy Photo, and come back.${types.length ? ` <span class="paste-types">(Found: ${esc([...new Set(types)].join(', '))})</span>` : ''}</p>
+      <div class="btn-row"><button type="button" class="btn secondary" data-cancel>Cancel</button></div>
+    </div>`;
+    document.body.append(wrap);
+    const box = wrap.querySelector('.paste-box');
+    const done = files => { wrap.remove(); resolve(files); };
+    box.addEventListener('paste', e => {
+      e.preventDefault();
+      const dt = e.clipboardData;
+      let files = [...(dt?.files || [])].filter(f => f.type.startsWith('image/'));
+      if (!files.length && dt?.items) files = [...dt.items].filter(i => i.kind === 'file' && i.type.startsWith('image/')).map(i => i.getAsFile()).filter(Boolean);
+      if (files.length) return done(files.map((f, i) => f.name ? f : new File([f], `pasted-${i}.png`, { type: f.type })));
+      toast('That wasn\'t a photo. Copy the photo again in Photos.');
+    });
+    // anything typed or dropped in by accident is cleared
+    box.addEventListener('input', () => { box.textContent = ''; });
+    wrap.addEventListener('click', e => { if (e.target === wrap || e.target.closest('[data-cancel]')) done([]); });
+  });
 }
 
 // mode: true or 'camera' = take a photo; false or 'library' = choose; 'paste' = a copied photo
