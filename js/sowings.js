@@ -100,9 +100,10 @@ export async function sowingView(main, id) {
       <div class="stat"><div class="n">${latest?.surviving ?? '–'}</div><div class="k">surviving</div></div>
       <div class="stat"><div class="n">${pct != null ? pct + '%' : '–'}</div><div class="k">of seeds</div></div>
     </div>
-    <div class="quick">
+    <div class="quick four">
       <button data-q="camera">${icon('camera')}Take photo</button>
       <button data-q="library">${icon('image')}Add photos</button>
+      <button data-q="paste">${icon('paste')}Paste photo</button>
       <button data-q="count">${icon('count')}Count</button>
       <button data-q="event">${icon('alert')}Event</button>
       <button data-q="grad">${icon('graduate')}Graduate</button>
@@ -130,8 +131,8 @@ export async function sowingView(main, id) {
 
   main.onclick = async e => {
     const q = e.target.closest('[data-q]')?.dataset.q;
-    if (q === 'camera' || q === 'library') {
-      const files = await U.pickPhotos(q === 'camera');
+    if (q === 'camera' || q === 'library' || q === 'paste') {
+      const files = await U.pickPhotos(q);
       if (files.length) U.photoSheet(files, { sowingId: id }, refresh);
       return;
     }
@@ -191,13 +192,13 @@ function countSheet(s, rec, after) {
     body: `<form class="form">
       <div class="two">${field('Date', dateInput('date', r.date))}${field(`Surviving${s.nSeeds ? ` (of ${s.nSeeds})` : ''}`, numInput('surviving', r.surviving, '1'))}</div>
       ${field('Notes', textarea('notes', r.notes, 2))}
-      <div class="pick-row"><button type="button" class="btn secondary" data-cp="1">${icon('camera')}Photo</button><button type="button" class="btn secondary" data-cp="0">${icon('image')}Library</button></div>
+      <div class="pick-row"><button type="button" class="btn secondary" data-cp="camera">${icon('camera')}Photo</button><button type="button" class="btn secondary" data-cp="library">${icon('image')}Library</button><button type="button" class="btn secondary" data-cp="paste">${icon('paste')}Paste</button></div>
       <div class="preview" id="cPrev"></div></form>${delBtn(rec)}`,
     onOpen: root => {
       wireDelete(root, r, after);
       root.addEventListener('click', async e => {
         const b = e.target.closest('[data-cp]'); if (!b) return;
-        const got = await U.pickPhotos(b.dataset.cp === '1');
+        const got = await U.pickPhotos(b.dataset.cp);
         files = files.concat(got);
         U.$('#cPrev', root).innerHTML = files.map(f => `<img src="${URL.createObjectURL(f)}" alt="">`).join('');
       });

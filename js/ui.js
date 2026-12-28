@@ -44,6 +44,7 @@ const P = {
   plus: 'M12 5v14M5 12h14',
   camera: 'M4 8h3l2-3h6l2 3h3v11H4zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',
   image: 'M3 5h18v14H3zM8.5 11a1.6 1.6 0 1 0 0-3.2 1.6 1.6 0 0 0 0 3.2zM21 16l-5-5-8 8',
+  paste: 'M9 4h6v3H9zM7 5H5v16h14V5h-2M9 12h6M9 16h4',
   ruler: 'M3 17L17 3l4 4L7 21zM7 13l2 2M10 10l2 2M13 7l2 2',
   drop: 'M12 3s-6 6.5-6 11a6 6 0 0 0 12 0c0-4.5-6-11-6-11z',
   note: 'M5 4h10l4 4v12H5zM14 4v5h5M8 13h8M8 17h5',
@@ -244,7 +245,31 @@ export function confirmSheet(title, message, action = 'Delete') {
 
 // ---- Photos ----
 // Must be called straight from a tap so iOS allows the picker to open.
+// Use a photo copied elsewhere (in Photos: Share, then Copy Photo). Reading the clipboard
+// asks first on iPhone (a small Paste bubble). Returns [] if nothing usable was copied.
+export async function pastePhotos() {
+  if (!navigator.clipboard?.read) { toast('Pasting photos isn\'t available in this browser'); return []; }
+  try {
+    const out = [];
+    for (const item of await navigator.clipboard.read()) {
+      const type = item.types.find(t => t.startsWith('image/'));
+      if (!type) continue;
+      const blob = await item.getType(type);
+      out.push(new File([blob], `pasted.${type.split('/')[1] || 'png'}`, { type }));
+    }
+    if (!out.length) toast('No copied photo found. In Photos, tap Share, then Copy Photo.');
+    return out;
+  } catch {
+    toast('The photo couldn\'t be pasted. Copy it again and retry.');
+    return [];
+  }
+}
+
+// mode: true or 'camera' = take a photo; false or 'library' = choose; 'paste' = a copied photo
 export function pickPhotos(camera) {
+  if (camera === 'paste') return pastePhotos();
+  if (camera === 'camera') camera = true;
+  if (camera === 'library') camera = false;
   const el = $(camera ? '#pickCamera' : '#pickLibrary');
   el.value = '';
   return new Promise(resolve => {

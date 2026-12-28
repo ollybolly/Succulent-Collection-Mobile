@@ -165,6 +165,7 @@ The numbers match the screenshot of the plant page below.
 | --- | --- |
 | **Take photo** | Opens the camera |
 | **Add photos** | Picks one or more photos from your library |
+| **Paste photo** | Uses a photo you've copied, handy for older photos that are easier to find in the Photos app by searching or scrolling there. In Photos, open the photo, tap **Share**, then **Copy Photo**, come back and tap **Paste photo**. iPhone shows a small **Paste** bubble to confirm. Seed batches have the same button, and the flowering and seedling count forms have a **Paste** button too. |
 | **Measure** | Height and width in mm, and the number of offsets, heads or pads |
 | **Event** | Repotting, watering, fertilising, treatment, propagation, dormancy start or end, or a note |
 | **Flowering** | Start and end dates, colour, pollination, whether seed set, and seed notes |

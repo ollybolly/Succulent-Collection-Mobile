@@ -293,9 +293,10 @@ export async function plantView(main, id) {
     <div class="hero">${cover ? `<img id="heroImg" alt="">` : `<div class="hero-empty">${icon('camera')}<div>No photos yet</div></div>`}</div>
     ${photos.length > 1 ? `<div class="hero-strip">${photos.slice(0, 24).map((ph, i) => `<button data-ph="${i}" aria-label="Photo ${i + 1}"><img data-thumb="${esc(ph.id)}" alt="" hidden></button>`).join('')}</div>` : ''}
     <div class="title-block"><h2>${U.sciName(p)}</h2>${p.commonName ? `<div class="common">${esc(p.commonName)}</div>` : ''}</div>
-    <div class="quick">
+    <div class="quick four">
       <button data-q="camera">${icon('camera')}Take photo</button>
       <button data-q="library">${icon('image')}Add photos</button>
+      <button data-q="paste">${icon('paste')}Paste photo</button>
       <button data-q="measure">${icon('ruler')}Measure</button>
       <button data-q="event">${icon('note')}Event</button>
       <button data-q="flower">${icon('flower')}Flowering</button>
@@ -319,8 +320,8 @@ export async function plantView(main, id) {
 
   main.onclick = async e => {
     const q = e.target.closest('[data-q]')?.dataset.q;
-    if (q === 'camera' || q === 'library') {
-      const files = await U.pickPhotos(q === 'camera');
+    if (q === 'camera' || q === 'library' || q === 'paste') {
+      const files = await U.pickPhotos(q);
       if (files.length) U.photoSheet(files, { plantId: id }, refresh);
       return;
     }
@@ -444,13 +445,13 @@ export async function floweringSheet(plantId, rec, after) {
       <label class="check"><input type="checkbox" name="seedsSet" ${r.seedsSet ? 'checked' : ''}> Seed set</label>
       ${field('Seed notes', textarea('seedNotes', r.seedNotes, 2))}
       ${field('Notes', textarea('notes', r.notes, 2))}
-      ${rec ? `<div class="pick-row"><button type="button" class="btn secondary" data-fp="1">${icon('camera')}Photo</button><button type="button" class="btn secondary" data-fp="0">${icon('image')}Library</button></div>` : '<p class="small">Save first, then tap this entry to add flower photos.</p>'}
+      ${rec ? `<div class="pick-row"><button type="button" class="btn secondary" data-fp="camera">${icon('camera')}Photo</button><button type="button" class="btn secondary" data-fp="library">${icon('image')}Library</button><button type="button" class="btn secondary" data-fp="paste">${icon('paste')}Paste</button></div>` : '<p class="small">Save first, then tap this entry to add flower photos.</p>'}
     </form>${delBtn(rec)}`,
     onOpen: root => {
       wireDelete(root, r, after);
       root.addEventListener('click', async e => {
         const b = e.target.closest('[data-fp]'); if (!b) return;
-        const files = await U.pickPhotos(b.dataset.fp === '1');
+        const files = await U.pickPhotos(b.dataset.fp);
         if (files.length) U.photoSheet(files, { plantId, floweringId: r.id }, after);
       });
     },

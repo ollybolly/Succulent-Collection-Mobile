@@ -350,3 +350,5 @@ main.has-index .list { padding-right: 18px; }
   background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%);
   background-position: calc(100% - 15px) 52%, calc(100% - 10px) 52%; background-size: 5px 5px; background-repeat: no-repeat; }
 .sb { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+.quick.four { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.quick.four button { font-size: 12px; padding: 10px 2px; }
