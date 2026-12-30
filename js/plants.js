@@ -290,7 +290,7 @@ export async function plantView(main, id) {
   const chart = U.lineChart(series, { unit: 'mm', marks: events.filter(e => e.date && e.eventType === 'repot').map(e => ({ x: e.date, label: e.eventType })) });
 
   main.innerHTML = `
-    <div class="hero">${cover ? `<img id="heroImg" alt="">` : `<div class="hero-empty">${icon('camera')}<div>No photos yet</div></div>`}</div>
+    <div class="hero">${cover ? `<img class="hero-bg" id="heroBg" alt="" aria-hidden="true"><img id="heroImg" alt="">` : `<div class="hero-empty">${icon('camera')}<div>No photos yet</div></div>`}</div>
     ${photos.length > 1 ? `<div class="hero-strip">${photos.slice(0, 24).map((ph, i) => `<button data-ph="${i}" aria-label="Photo ${i + 1}"><img data-thumb="${esc(ph.id)}" alt="" hidden></button>`).join('')}</div>` : ''}
     <div class="title-block"><h2>${U.sciName(p)}</h2>${p.commonName ? `<div class="common">${esc(p.commonName)}</div>` : ''}</div>
     <div class="quick four">
@@ -308,7 +308,12 @@ export async function plantView(main, id) {
     <div class="section-head"><h3>History</h3><span class="small">${photos.length} photo${photos.length === 1 ? '' : 's'}</span></div>
     ${timeline(p, { photos, meas, events, flowers, mixes })}`;
 
-  if (cover) U.hydrateFull(U.$('#heroImg', main), cover.id);
+  if (cover) {
+    // the whole photo is shown; a blurred copy fills the space beside or above it
+    const hero = U.$('#heroImg', main), bg = U.$('#heroBg', main);
+    hero.addEventListener('load', () => { bg.src = hero.currentSrc || hero.src; });
+    U.hydrateFull(hero, cover.id);
+  }
   U.hydrateThumbs(main);
 
   const refresh = () => plantView(main, id);

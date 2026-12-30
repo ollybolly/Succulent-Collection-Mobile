@@ -111,8 +111,10 @@ main { padding: 12px 14px calc(var(--tabbar-h) + var(--safe-bottom) + 28px); max
 .fab svg { width: 28px; height: 28px; stroke-width: 2.4; }
 
 /* Detail pages */
-.hero { margin: -12px -14px 0; aspect-ratio: 4 / 3; max-height: 52vh; width: calc(100% + 28px); background: var(--surface-2); position: relative; overflow: hidden; }
-.hero img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.hero { margin: -12px -14px 0; aspect-ratio: 4 / 3; max-height: 60vh; width: calc(100% + 28px); background: var(--surface-2); position: relative; overflow: hidden; }
+.hero img { width: 100%; height: 100%; object-fit: contain; display: block; position: relative; }
+.hero .hero-bg { position: absolute; inset: 0; object-fit: cover; filter: blur(20px) brightness(.85); transform: scale(1.15); }
+.hero .hero-bg:not([src]) { display: none; }
 .hero .hero-empty { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; color: var(--muted); gap: 8px; align-content: center; }
 .hero .hero-empty svg { width: 44px; height: 44px; margin: 0 auto; }
 .hero-strip { display: flex; gap: 6px; overflow-x: auto; padding: 8px 0 0; scrollbar-width: none; }
@@ -234,14 +236,14 @@ legend { font-size: 15px; font-weight: 700; padding: 6px 0 2px; }
 @keyframes fade { from { opacity: 0; } }
 
 /* Photo viewer */
-.viewer { position: fixed; inset: 0; z-index: 60; background: #000; color: #fff; display: grid; grid-template-rows: auto 1fr auto; }
+.viewer { position: fixed; inset: 0; height: 100dvh; z-index: 60; background: #000; color: #fff; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; overflow: hidden; }
 .viewer-top, .viewer-bottom { display: flex; align-items: center; gap: 8px; padding: calc(var(--safe-top) + 6px) 10px 8px; }
 .viewer-bottom { padding: 8px 10px calc(var(--safe-bottom) + 10px); flex-wrap: wrap; }
 .viewer .icon-btn { color: #fff; }
-.viewer-track { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+.viewer-track { display: flex; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scrollbar-width: none; min-height: 0; height: 100%; }
 .viewer-track::-webkit-scrollbar { display: none; }
-.viewer-slide { flex: 0 0 100%; scroll-snap-align: center; display: grid; place-items: center; min-width: 0; }
-.viewer-slide img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.viewer-slide { flex: 0 0 100%; scroll-snap-align: center; display: grid; place-items: center; min-width: 0; height: 100%; overflow: hidden; }
+.viewer-slide img { width: 100%; height: 100%; object-fit: contain; display: block; }
 .viewer .cap { flex: 1 1 100%; font-size: 14px; color: #ddd; }
 .viewer .vbtn { border: 1px solid #555; background: #111; color: #fff; border-radius: 999px; padding: 7px 14px; min-height: 38px; font-size: 14px; cursor: pointer; }
 .viewer .count { margin-left: auto; font-size: 14px; color: #bbb; }
