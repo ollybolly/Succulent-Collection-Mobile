@@ -378,6 +378,16 @@ export function openViewer(photos, start = 0, actions = {}) {
   v.hidden = false;
   document.body.style.overflow = 'hidden';
   const track = $('#vTrack', v);
+  // Size each photo in pixels to the space between the top and bottom bars. Percentage heights
+  // here aren't reliable in Safari, which could leave the photo at full size, zoomed in.
+  const fit = () => {
+    if (v.hidden) return;
+    const space = window.innerHeight - $('.viewer-top', v).offsetHeight - $('.viewer-bottom', v).offsetHeight;
+    v.style.setProperty('--slide-h', Math.max(120, space) + 'px');
+  };
+  fit();
+  requestAnimationFrame(fit);
+  window.addEventListener('resize', fit);
   let idx = start;
   const loaded = new Set();
   const show = i => {
@@ -392,7 +402,7 @@ export function openViewer(photos, start = 0, actions = {}) {
       hydrateFull($$('img', track)[j], photos[j].id);
     }
   };
-  const close = () => { v.hidden = true; v.innerHTML = ''; document.body.style.overflow = ''; window.removeEventListener('keydown', onKey); };
+  const close = () => { v.hidden = true; v.innerHTML = ''; document.body.style.overflow = ''; window.removeEventListener('keydown', onKey); window.removeEventListener('resize', fit); };
   const onKey = e => {
     if (e.key === 'Escape') close();
     if (e.key === 'ArrowRight') track.children[Math.min(photos.length - 1, idx + 1)]?.scrollIntoView({ inline: 'center' });
